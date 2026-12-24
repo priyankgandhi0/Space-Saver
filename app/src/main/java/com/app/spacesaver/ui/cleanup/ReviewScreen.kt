@@ -1,0 +1,166 @@
+package com.app.spacesaver.ui.cleanup
+
+import android.app.Activity
+import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.spacesaver.R
+import com.app.spacesaver.data.model.key
+import com.app.spacesaver.data.model.totalBytes
+import com.app.spacesaver.ui.components.DangerButton
+import com.app.spacesaver.ui.components.FileRow
+import com.app.spacesaver.ui.components.MediaThumbnail
+import com.app.spacesaver.ui.components.ScreenHeader
+import com.app.spacesaver.ui.components.SecondaryButton
+import com.app.spacesaver.ui.theme.Dimens
+import java.text.DateFormat
+
+/**
+ * Last look before anything is removed: the exact list, the count and the total size.
+ * The user can untick files here. Android 11+ then shows its own confirmation.
+ */
+@Composable
+fun ReviewScreen(
+    viewModel: CleanupViewModel,
+    onBack: () -> Unit,
+    onFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val selection by viewModel.selection.collectAsStateWithLifecycle()
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val cancelled by viewModel.cancelled.collectAsStateWithLifecycle()
+    var askLegacyConfirm by rememberSaveable { mutableStateOf(false) }
+
+    val items = (state as? LargeFilesState.Ready)?.items.orEmpty()
+    val selected = selection.pick(items)
+    val count = selected.size
+    val bytes = selected.totalBytes()
+    val sizeText = Formatter.formatShortFileSize(context, bytes)
+    val countText = pluralStringResource(R.plurals.files_count, count, count)
+
+    LaunchedEffect(viewModel) { viewModel.finishedEvents.collect { onFinished() } }
+    // Everything was unticked here: there is nothing left to review.
+    LaunchedEffect(count, busy) { if (count == 0 && !busy && viewModel.result.value == null) onBack() }
+
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+        viewModel.onSystemConfirmation(it.resultCode == Activity.RESULT_OK)
+    }
+    val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
+    val unknownDate = stringResource(R.string.unknown_date)
+
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        ScreenHeader(stringResource(R.string.review_title), onBack)
+        Column(
+            Modifier.padding(horizontal = Dimens.ScreenGutter),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Xs),
+        ) {
+            Text(
+                stringResource(R.string.review_summary, countText, sizeText),
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Text(
+                stringResource(if (viewModel.usesTrash) R.string.review_note_trash else R.string.review_note_delete),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        LazyColumn(Modifier.weight(1f).padding(vertical = Dimens.Sm)) {
+            items(selected, key = { "${it.type}-${it.id}" }) { item ->
+                FileRow(
+                    name = item.name,
+                    folder = item.folder,
+                    date = item.dateText(dateFormat, unknownDate),
+                    sizeText = Formatter.formatShortFileSize(context, item.sizeBytes),
+                    selected = selection.isSelected(item.key),
+                    onSelectedChange = { viewModel.toggle(item) },
+                    thumbnail = { MediaThumbnail(item) },
+                )
+            }
+        }
+        Column(
+            Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Md),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Sm),
+        ) {
+            if (cancelled) {
+                Text(
+                    stringResource(R.string.review_cancelled),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (busy) {
+                Text(stringResource(R.string.review_working), style = MaterialTheme.typography.bodyLarge)
+            }
+            DangerButton(
+                text = if (viewModel.usesTrash) {
+                    pluralStringResource(R.plurals.review_action_trash, count, count)
+                } else {
+                    pluralStringResource(R.plurals.review_action_delete, count, count)
+                },
+                onClick = {
+                    val request = viewModel.trashRequest()
+                    if (request != null) {
+                        launcher.launch(IntentSenderRequest.Builder(request).build())
+                    } else if (!viewModel.usesTrash) {
+                        askLegacyConfirm = true
+                    }
+                },
+                enabled = count > 0 && !busy,
+            )
+            SecondaryButton(stringResource(R.string.action_cancel), onBack, enabled = !busy)
+        }
+    }
+
+    if (askLegacyConfirm) {
+        // Android 10 and older have no system confirmation, so we ask with the exact count and size.
+        AlertDialog(
+            onDismissRequest = { askLegacyConfirm = false },
+            title = { Text(stringResource(R.string.review_confirm_delete_title)) },
+            text = { Text(stringResource(R.string.review_confirm_delete_body, countText, sizeText)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    askLegacyConfirm = false
+                    viewModel.deleteLegacy()
+                }) { Text(stringResource(R.string.review_action_delete_short)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { askLegacyConfirm = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+}

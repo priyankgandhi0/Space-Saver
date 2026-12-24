@@ -1,0 +1,232 @@
+package com.app.spacesaver.navigation
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.app.spacesaver.data.AppPreferences
+import com.app.spacesaver.data.model.MediaType
+import com.app.spacesaver.data.permissions.AccessChecker
+import com.app.spacesaver.data.permissions.MediaAccess
+import com.app.spacesaver.ui.cleanup.CleanScreen
+import com.app.spacesaver.ui.cleanup.CleanupViewModel
+import com.app.spacesaver.ui.cleanup.LargeFilesScreen
+import com.app.spacesaver.ui.cleanup.ResultScreen
+import com.app.spacesaver.ui.cleanup.ReviewScreen
+import com.app.spacesaver.ui.home.HomeScreen
+import com.app.spacesaver.ui.onboarding.OnboardingScreen
+import com.app.spacesaver.ui.onboarding.PermissionScreen
+import com.app.spacesaver.ui.onboarding.SplashScreen
+import com.app.spacesaver.ui.screens.PlaceholderScreen
+import kotlinx.coroutines.launch
+
+/** Screens that are still placeholders. Each is removed here as its phase is built. */
+private data class Screen(val route: String, val title: String, val links: List<String> = emptyList())
+
+private val screens = listOf(
+    Screen(Routes.CATEGORY_DETAIL, "Category detail"),
+    Screen(Routes.SCANNING, "Scanning", listOf(Routes.LARGE_FILES)),
+    Screen(Routes.DUPLICATES, "Duplicates", listOf(Routes.REVIEW)),
+    Screen(Routes.SCREENSHOTS, "Screenshots", listOf(Routes.REVIEW)),
+    Screen(Routes.FOLDER_SCAN, "Folder scan", listOf(Routes.REVIEW)),
+    Screen(Routes.APPS, "Apps", listOf(Routes.APP_DETAIL)),
+    Screen(Routes.APP_DETAIL, "App detail"),
+    Screen(Routes.HISTORY, "History"),
+    Screen(Routes.SETTINGS, "Settings", listOf(Routes.LEGAL)),
+    Screen(Routes.LEGAL, "Privacy, Terms, About"),
+)
+
+private val titles = screens.associate { it.route to it.title }
+
+/** Features that read media and so need access first. */
+private val mediaRoutes = setOf(Routes.LARGE_FILES, Routes.DUPLICATES, Routes.SCREENSHOTS)
+
+@Composable
+fun AppNavHost(navController: NavHostController = rememberNavController()) {
+    val context = LocalContext.current
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val destination = backStackEntry?.destination
+    val showBottomBar = BottomTab.entries.any { tab ->
+        destination?.hierarchy?.any { it.route == tab.route } == true
+    }
+    val access = remember { AccessChecker(context) }
+    // Shared by Large files, Review and Result so the selection carries across them.
+    val cleanup: CleanupViewModel = viewModel()
+
+    fun navigate(route: String) {
+        val needsAccess = route in mediaRoutes &&
+            listOf(MediaType.Image, MediaType.Video, MediaType.Audio).all { access.mediaAccess(it) == MediaAccess.None }
+        navController.navigateTo(if (needsAccess) Routes.PERMISSION else route)
+    }
+
+    Scaffold(
+        bottomBar = {
+            if (showBottomBar) {
+                // Four labels do not fit at 200% font scale, so only the bar's labels are capped at 130%.
+                val density = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density.density, fontScale = density.fontScale.coerceAtMost(1.3f)),
+                ) {
+                NavigationBar {
+                    BottomTab.entries.forEach { tab ->
+                        NavigationBarItem(
+                            selected = destination?.hierarchy?.any { it.route == tab.route } == true,
+                            onClick = {
+                                // Tabs keep their own state.
+                                navController.navigate(tab.route) {
+                                    popUpTo(Routes.HOME) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(tab.icon, contentDescription = null) },
+                            label = { Text(stringResource(tab.label)) },
+                        )
+                    }
+                }
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = navController,
+            startDestination = Routes.SPLASH,
+            modifier = Modifier.padding(padding),
+        ) {
+            composable(Routes.SPLASH) {
+                val prefs = remember { AppPreferences(context) }
+                SplashScreen()
+                LaunchedEffect(Unit) {
+                    val next = if (prefs.isOnboardingDone()) Routes.HOME else Routes.ONBOARDING
+                    navController.navigate(next) { popUpTo(Routes.SPLASH) { inclusive = true } }
+                }
+            }
+            composable(Routes.ONBOARDING) {
+                val prefs = remember { AppPreferences(context) }
+                val scope = rememberCoroutineScope()
+                OnboardingScreen(onFinished = {
+                    scope.launch {
+                        prefs.setOnboardingDone()
+                        navController.navigate(Routes.HOME) { popUpTo(Routes.ONBOARDING) { inclusive = true } }
+                    }
+                })
+            }
+            composable(Routes.PERMISSION) {
+                var askedOnce by rememberSaveable { mutableStateOf(false) }
+                var closed by remember { mutableStateOf(false) }
+                fun hasAnyAccess() = listOf(MediaType.Image, MediaType.Video, MediaType.Audio)
+                    .any { access.mediaAccess(it) != MediaAccess.None }
+                fun close() {
+                    // Guard: the result callback and ON_RESUME can both fire; pop only once.
+                    if (!closed) {
+                        closed = true
+                        navController.popBackStack()
+                    }
+                }
+                // The user may have turned access on in Android settings and come back.
+                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (hasAnyAccess()) close() }
+                val launcher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.RequestMultiplePermissions(),
+                ) {
+                    // Granted (fully or partly): go back. Denied: show the settings explanation.
+                    if (hasAnyAccess()) close() else askedOnce = true
+                }
+                PermissionScreen(
+                    onAllow = {
+                        launcher.launch(access.permissionsToRequest(MediaType.Image, MediaType.Video, MediaType.Audio))
+                    },
+                    onNotNow = { close() },
+                    deniedBefore = askedOnce,
+                    onOpenSettings = {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                        )
+                    },
+                )
+            }
+            composable(Routes.HOME) {
+                HomeScreen(onNavigate = ::navigate)
+            }
+            composable(Routes.CLEAN) { CleanScreen(onNavigate = ::navigate) }
+            composable(Routes.LARGE_FILES) {
+                LargeFilesScreen(
+                    viewModel = cleanup,
+                    onBack = { navController.popBackStack() },
+                    onReview = { navController.navigate(Routes.REVIEW) },
+                    onAllowAccess = { navController.navigate(Routes.PERMISSION) },
+                )
+            }
+            composable(Routes.REVIEW) {
+                ReviewScreen(
+                    viewModel = cleanup,
+                    onBack = { navController.popBackStack() },
+                    // Back from Result should not return to a Review of files that are gone.
+                    onFinished = {
+                        navController.navigate(Routes.RESULT) { popUpTo(Routes.REVIEW) { inclusive = true } }
+                    },
+                )
+            }
+            composable(Routes.RESULT) {
+                ResultScreen(
+                    viewModel = cleanup,
+                    onDone = { navController.popBackStack(Routes.HOME, inclusive = false) },
+                )
+            }
+            screens.filter { it.route != Routes.HOME }.forEach { screen ->
+                composable(screen.route) {
+                    PlaceholderScreen(
+                        title = screen.title,
+                        links = screen.links.map { it to (titles[it] ?: it) },
+                        onNavigate = { route -> navigate(route) },
+                        canGoBack = !showBottomBar,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun NavHostController.navigateTo(route: String) {
+    val isTab = BottomTab.entries.any { it.route == route }
+    navigate(route) {
+        if (isTab) {
+            // Tabs keep their own state, and Back from a tab returns to Home.
+            popUpTo(Routes.HOME) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+}

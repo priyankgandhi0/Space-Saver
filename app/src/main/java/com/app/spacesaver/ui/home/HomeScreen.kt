@@ -1,6 +1,6 @@
 package com.app.spacesaver.ui.home
 
-import android.text.format.Formatter
+import com.app.spacesaver.ui.components.formatSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -93,7 +93,7 @@ fun HomeScreen(
 @Composable
 fun HomeContent(data: HomeData, onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    fun size(bytes: Long): String = Formatter.formatShortFileSize(context, bytes)
+    fun size(bytes: Long): String = formatSize(context, bytes)
     val extra = AppTheme.extra
     val noAccess = data.mediaAccess == MediaAccess.None
 
@@ -185,6 +185,9 @@ fun HomeContent(data: HomeData, onNavigate: (String) -> Unit, modifier: Modifier
                             add(CategorySegment(stringResource(R.string.category_videos), size(m.videosBytes), m.videosBytes, extra.chartVideos))
                             add(CategorySegment(stringResource(R.string.category_photos), size(m.photosBytes), m.photosBytes, extra.chartPhotos))
                             add(CategorySegment(stringResource(R.string.category_audio), size(m.audioBytes), m.audioBytes, extra.chartAudio))
+                        }
+                        data.documentsBytes?.let {
+                            add(CategorySegment(stringResource(R.string.category_documents), size(it), it, extra.chartDocuments))
                         }
                         // "Other" only means something once other categories are measured.
                         val otherLabel = when {

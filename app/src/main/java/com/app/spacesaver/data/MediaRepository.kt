@@ -18,6 +18,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
 import kotlinx.coroutines.currentCoroutineContext
 
 /**
@@ -33,11 +35,7 @@ class MediaRepository(
 ) {
     private val resolver: ContentResolver = context.contentResolver
 
-    private fun collection(type: MediaType): Uri = when (type) {
-        MediaType.Image -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-        MediaType.Video -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-        MediaType.Audio -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-    }
+    private fun collection(type: MediaType): Uri = type.collectionUri
 
     /** Sum of real file sizes per media kind. */
     suspend fun totals(): MediaTotals = withContext(io) {
@@ -54,9 +52,44 @@ class MediaRepository(
         minBytes: Long,
         limit: Int = 500,
     ): List<MediaItem> = withContext(io) {
-        types.flatMap { query(it, "${MediaStore.MediaColumns.SIZE} >= ?", arrayOf(minBytes.toString()), limit) }
+        // Documents (MediaType.Other) are not read here; see DocumentRepository.
+        types.filter { it != MediaType.Other }.flatMap { type ->
+            query(type, "${MediaStore.MediaColumns.SIZE} >= ?", arrayOf(minBytes.toString()), limit)
+        }
             .sortedByDescending { it.sizeBytes }
             .take(limit)
+    }
+
+    /** Every non-empty photo, video and audio file of [types], for duplicate detection. No size limit. */
+    suspend fun allItems(types: Set<MediaType>): List<MediaItem> = withContext(io) {
+        types.filter { it != MediaType.Other }.flatMap { query(it, "${MediaStore.MediaColumns.SIZE} > 0", emptyArray(), 0) }
+    }
+
+    /**
+     * SHA-256 of [item]'s content, or of its first [firstBytes] bytes if given. Null if the file cannot be read,
+     * so an unreadable file is never treated as a duplicate.
+     */
+    suspend fun hash(item: MediaItem, firstBytes: Long? = null): String? = withContext(io) {
+        try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            val stream = resolver.openInputStream(item.uri) ?: return@withContext null
+            stream.use { input ->
+                val buffer = ByteArray(64 * 1024)
+                var left = firstBytes ?: Long.MAX_VALUE
+                while (left > 0) {
+                    currentCoroutineContext().ensureActive()
+                    val n = input.read(buffer, 0, minOf(buffer.size.toLong(), left).toInt())
+                    if (n < 0) break
+                    digest.update(buffer, 0, n)
+                    left -= n
+                }
+            }
+            digest.digest().joinToString("") { "%02x".format(it) }
+        } catch (_: IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
     }
 
     /** Images in a Screenshots folder, newest first. */
@@ -77,6 +110,14 @@ class MediaRepository(
     @RequiresApi(30)
     fun trashRequest(uris: Collection<Uri>): IntentSender =
         MediaStore.createTrashRequest(resolver, uris, true).intentSender
+
+    /**
+     * Android 11+: a system request that asks the user to confirm putting [uris] back from Trash.
+     * Nothing is touched until the user approves in the system dialog.
+     */
+    @RequiresApi(30)
+    fun restoreRequest(uris: Collection<Uri>): IntentSender =
+        MediaStore.createTrashRequest(resolver, uris, false).intentSender
 
     /**
      * Android 10 and older have no Trash or system confirmation. The caller must ask the user first.

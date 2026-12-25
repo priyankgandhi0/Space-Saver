@@ -5,8 +5,14 @@ import android.content.IntentSender
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.app.spacesaver.data.DocumentRepository
 import com.app.spacesaver.data.MediaRepository
 import com.app.spacesaver.data.model.CleanupResult
+import com.app.spacesaver.data.model.DuplicateGroup
+import com.app.spacesaver.data.model.allExtras
+import com.app.spacesaver.data.model.canSelect
+import com.app.spacesaver.data.model.findDuplicates
+import com.app.spacesaver.data.model.keepingOneCopy
 import com.app.spacesaver.data.model.MediaItem
 import com.app.spacesaver.data.model.MediaKey
 import com.app.spacesaver.data.model.MediaType
@@ -26,6 +32,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
+/** Which list the shared clean-up flow is showing. */
+enum class CleanupSource { LargeFiles, Screenshots, Duplicates }
+
+/** A folder the user picked for documents. */
+data class PickedFolder(val uri: android.net.Uri, val name: String)
+
 sealed interface LargeFilesState {
     data object Loading : LargeFilesState
     data object NoAccess : LargeFilesState
@@ -40,6 +52,7 @@ sealed interface LargeFilesState {
  */
 class CleanupViewModel(app: Application) : AndroidViewModel(app) {
     private val media = MediaRepository(app)
+    private val documents = DocumentRepository(app)
     private val access = AccessChecker(app)
 
     private val _state = MutableStateFlow<LargeFilesState>(LargeFilesState.Loading)
@@ -51,6 +64,26 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
     /** Null means all types. */
     private val _filter = MutableStateFlow<MediaType?>(null)
     val filter: StateFlow<MediaType?> = _filter.asStateFlow()
+
+    /** Folders the user picked for documents and other files. Refreshed on every [load]. */
+    private val _folders = MutableStateFlow(documents.folders().map { PickedFolder(it, documents.folderName(it)) })
+    val folders: StateFlow<List<PickedFolder>> = _folders.asStateFlow()
+
+    /** Stops scanning a folder. Files in it are not touched; any ticks on them are dropped by the reload. */
+    fun removeFolder(folder: PickedFolder) {
+        documents.removeFolder(folder.uri)
+        load()
+    }
+
+    /** Result of the folder picker. Keeps access to the folder, then reloads the list. */
+    fun addFolder(tree: android.net.Uri) {
+        try {
+            documents.addFolder(tree)
+        } catch (_: SecurityException) {
+            return
+        }
+        load()
+    }
 
     private val _result = MutableStateFlow<CleanupResult?>(null)
     val result: StateFlow<CleanupResult?> = _result.asStateFlow()
@@ -69,6 +102,34 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
 
     private var loadJob: Job? = null
 
+    /** Duplicate groups when the source is Duplicates, else empty. */
+    private val _groups = MutableStateFlow<List<DuplicateGroup>>(emptyList())
+    val groups: StateFlow<List<DuplicateGroup>> = _groups.asStateFlow()
+
+    /** Files checked so far and the total, while a duplicate scan runs. Null otherwise. */
+    private val _scanProgress = MutableStateFlow<Pair<Int, Int>?>(null)
+    val scanProgress: StateFlow<Pair<Int, Int>?> = _scanProgress.asStateFlow()
+
+    /** Extra copies are ticked once, the first time Duplicates opens, never again over the user's choice. */
+    private var preselectExtras = false
+
+    private val _source = MutableStateFlow(CleanupSource.LargeFiles)
+    val source: StateFlow<CleanupSource> = _source.asStateFlow()
+
+    /** Switches the list (clearing the old one and any ticks) when [source] changes, then loads it. */
+    fun open(source: CleanupSource) {
+        if (_source.value != source) {
+            loadJob?.cancel()
+            _source.value = source
+            _state.value = LargeFilesState.Loading
+            _selection.value = Selection()
+            _filter.value = null
+            _groups.value = emptyList()
+            preselectExtras = source == CleanupSource.Duplicates
+        }
+        load()
+    }
+
     fun load() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
@@ -78,11 +139,55 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
                     if (access.mediaAccess(MediaType.Video) != MediaAccess.None) add(MediaType.Video)
                     if (access.mediaAccess(MediaType.Audio) != MediaAccess.None) add(MediaType.Audio)
                 }
-                if (readable.isEmpty()) {
+                val folders = documents.folders()
+                _folders.value = folders.map { PickedFolder(it, documents.folderName(it)) }
+                if (_source.value == CleanupSource.Duplicates) {
+                    if (readable.isEmpty()) {
+                        _state.value = LargeFilesState.NoAccess
+                        return@launch
+                    }
+                    if (_state.value !is LargeFilesState.Ready) _state.value = LargeFilesState.Loading
+                    _scanProgress.value = 0 to 0
+                    try {
+                        val found = findDuplicates(
+                            items = media.allItems(readable),
+                            quickHash = { media.hash(it, firstBytes = 64L * 1024) },
+                            fullHash = { media.hash(it) },
+                            onProgress = { done, total -> _scanProgress.value = done to total },
+                        )
+                        val flat = found.flatMap { it.items }
+                        val present = flat.map { it.key }.toSet()
+                        var kept = Selection(_selection.value.keys.filterTo(mutableSetOf()) { it in present })
+                        if (preselectExtras) {
+                            kept = kept.with(found.allExtras().map { it.key })
+                            preselectExtras = false
+                        }
+                        // Whatever happened, at least one copy of every group stays unticked.
+                        _selection.value = kept.keepingOneCopy(found)
+                        _groups.value = found
+                        _state.value = LargeFilesState.Ready(flat)
+                    } finally {
+                        _scanProgress.value = null
+                    }
+                    return@launch
+                }
+                if (_source.value == CleanupSource.Screenshots) {
+                    if (MediaType.Image !in readable) {
+                        _state.value = LargeFilesState.NoAccess
+                        return@launch
+                    }
+                    val shots = media.screenshots()
+                    val present = shots.map { it.key }.toSet()
+                    _selection.value = Selection(_selection.value.keys.filterTo(mutableSetOf()) { it in present })
+                    _state.value = LargeFilesState.Ready(shots)
+                    return@launch
+                }
+                if (readable.isEmpty() && folders.isEmpty()) {
                     _state.value = LargeFilesState.NoAccess
                     return@launch
                 }
-                val items = media.largeItems(readable, LARGE_FILE_MIN_BYTES)
+                val mediaItems = if (readable.isEmpty()) emptyList() else media.largeItems(readable, LARGE_FILE_MIN_BYTES)
+                val items = (mediaItems + documents.largeItems(LARGE_FILE_MIN_BYTES)).sortedByDescending { it.sizeBytes }
                 // Drop ticks for files that are gone, so the bar never counts something that no longer exists.
                 val present = items.map { it.key }.toSet()
                 _selection.value = Selection(_selection.value.keys.filterTo(mutableSetOf()) { it in present })
@@ -100,11 +205,28 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toggle(item: MediaItem) {
-        _selection.value = _selection.value.toggle(item.key)
+        val current = _selection.value
+        if (_source.value == CleanupSource.Duplicates && !current.isSelected(item.key)) {
+            // Never allow every copy of a file to be ticked.
+            val group = _groups.value.firstOrNull { g -> g.items.any { it.key == item.key } }
+            if (group != null && !current.canSelect(group, item.key)) return
+        }
+        _selection.value = current.toggle(item.key)
+    }
+
+    /** Ticks the extra copies of every group and leaves one copy of each unticked. */
+    fun selectExtras() {
+        _selection.value = _selection.value.with(_groups.value.allExtras().map { it.key }).keepingOneCopy(_groups.value)
+    }
+
+    /** Unticks everything in the duplicate groups. */
+    fun clearDuplicates() {
+        _selection.value = _selection.value.without(_groups.value.flatMap { g -> g.items.map { it.key } })
     }
 
     fun selectAll(items: List<MediaItem>) {
-        _selection.value = _selection.value.with(items.map { it.key })
+        val groups = _groups.value
+        _selection.value = _selection.value.with(items.map { it.key }).keepingOneCopy(groups)
     }
 
     fun clear(items: List<MediaItem>) {
@@ -113,7 +235,35 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Selected items, in list order. */
     fun selectedItems(): List<MediaItem> =
-        (_state.value as? LargeFilesState.Ready)?.items.orEmpty().let { _selection.value.pick(it) }
+        (_state.value as? LargeFilesState.Ready)?.items.orEmpty()
+            // Last line of defence for duplicates: even if the ticks were wrong, one copy of every group is kept.
+            .let { _selection.value.keepingOneCopy(_groups.value).pick(it) }
+
+    /**
+     * Photos, videos and audio of the last result that went to Trash and can be put back (Android 11+).
+     * Documents are deleted for good and never appear here. The caller keeps this list, so a later delete
+     * can never change what an old Undo restores.
+     */
+    fun undoItems(): List<MediaItem> {
+        val r = _result.value ?: return emptyList()
+        if (Build.VERSION.SDK_INT < 30 || !r.usedTrash) return emptyList()
+        return r.removed.filter { it.type != MediaType.Other }
+    }
+
+    /** Android 11+: the system confirmation to put [items] back from Trash. */
+    fun undoRequest(items: List<MediaItem>): IntentSender? {
+        if (Build.VERSION.SDK_INT < 30 || items.isEmpty()) return null
+        return media.restoreRequest(items.map { it.uri })
+    }
+
+    /** How many of [items] MediaStore lists again, or null if that could not be checked (then nothing is claimed). */
+    suspend fun countPutBack(items: List<MediaItem>): Int? = try {
+        media.presentKeys(items).size
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
 
     /** Call when a new review starts, so an old result is never shown again. */
     fun beginReview() {
@@ -121,12 +271,30 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
         _cancelled.value = false
     }
 
-    val usesTrash: Boolean get() = Build.VERSION.SDK_INT >= 30
+    /** Selected documents and other files. They can never go to Trash. */
+    fun selectedDocuments(): List<MediaItem> = selectedItems().filter { it.type == MediaType.Other }
 
-    /** Android 11+: the system confirmation to move the selected files to Trash. Null if nothing is selected. */
+    /** Selected photos, videos and audio. */
+    private fun selectedMedia(): List<MediaItem> = selectedItems().filter { it.type != MediaType.Other }
+
+    /** Trash exists on Android 11+ and only for media: true when the selected media can go to Trash. */
+    val usesTrash: Boolean
+        get() = Build.VERSION.SDK_INT >= 30 && selectedMedia().isNotEmpty()
+
+    /**
+     * True when the app must ask for confirmation itself before anything happens: Android 10 and older
+     * have no system dialog, and documents are deleted for good without one.
+     */
+    val needsOwnConfirmation: Boolean
+        get() = Build.VERSION.SDK_INT < 30 || selectedDocuments().isNotEmpty()
+
+    /**
+     * Android 11+: the system confirmation to move the selected media to Trash.
+     * Null if no media is selected or the phone is on Android 10 or older.
+     */
     fun trashRequest(): IntentSender? {
-        if (!usesTrash) return null
-        val items = selectedItems()
+        if (Build.VERSION.SDK_INT < 30) return null
+        val items = selectedMedia()
         if (items.isEmpty()) return null
         _cancelled.value = false
         return media.trashRequest(items.map { it.uri })
@@ -138,7 +306,9 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
             _cancelled.value = true
             return
         }
-        finish(selectedItems(), usedTrash = true) { }
+        // Documents were confirmed in the app before this dialog; they are deleted only after the user approved.
+        val docs = selectedDocuments()
+        finish(selectedItems(), usedTrash = docs.isEmpty()) { documents.delete(docs) }
     }
 
     /** Android 10 and older. The screen must have asked the user to confirm before calling this. */
@@ -146,7 +316,10 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
         val items = selectedItems()
         if (items.isEmpty()) return
         _cancelled.value = false
-        finish(items, usedTrash = false) { media.deleteLegacy(items) }
+        finish(items, usedTrash = false) {
+            media.deleteLegacy(items.filter { it.type != MediaType.Other })
+            documents.delete(items.filter { it.type == MediaType.Other })
+        }
     }
 
     private fun finish(requested: List<MediaItem>, usedTrash: Boolean, action: suspend () -> Unit) {
@@ -162,7 +335,8 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
                     // Whatever happened, the check below decides what counts as removed.
                 }
                 val stillPresent: Set<MediaKey> = try {
-                    media.presentKeys(requested)
+                    media.presentKeys(requested.filter { it.type != MediaType.Other }) +
+                        documents.presentKeys(requested.filter { it.type == MediaType.Other })
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {

@@ -21,6 +21,9 @@ import com.app.spacesaver.ui.theme.SpaceSaverTheme
 /** Loading, empty, error and permission-denied states. No ads are ever shown here. */
 sealed interface ViewState {
     data object Loading : ViewState
+
+    /** Loading that can say how far it is. [progress] is 0..1, or null if unknown. Same look as [Loading]. */
+    data class Progress(val title: String, val detail: String, val progress: Float?) : ViewState
     data class Empty(val title: String, val message: String) : ViewState
     data class Error(val title: String, val message: String, val onRetry: () -> Unit) : ViewState
     data class PermissionDenied(
@@ -44,6 +47,11 @@ fun StateView(state: ViewState, modifier: Modifier = Modifier) {
             ViewState.Loading -> {
                 CircularProgressIndicator()
                 Text(stringResource(R.string.state_loading), style = MaterialTheme.typography.bodyLarge)
+            }
+            is ViewState.Progress -> {
+                val value = state.progress
+                if (value != null) CircularProgressIndicator(progress = { value }) else CircularProgressIndicator()
+                Message(state.title, state.detail)
             }
             is ViewState.Empty -> Message(state.title, state.message)
             is ViewState.Error -> {
@@ -78,12 +86,13 @@ fun PermissionCard(
     onAllow: () -> Unit,
     onNotNow: () -> Unit,
     modifier: Modifier = Modifier,
+    allowText: String = stringResource(R.string.action_allow),
 ) {
     AppCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(Dimens.Lg), verticalArrangement = Arrangement.spacedBy(Dimens.Md)) {
             Text(title, style = MaterialTheme.typography.titleLarge)
             Text(reason, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            PrimaryButton(stringResource(R.string.action_allow), onAllow)
+            PrimaryButton(allowText, onAllow)
             SecondaryButton(stringResource(R.string.action_not_now), onNotNow)
         }
     }

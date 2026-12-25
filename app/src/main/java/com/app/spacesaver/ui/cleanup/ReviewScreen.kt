@@ -1,7 +1,7 @@
 package com.app.spacesaver.ui.cleanup
 
 import android.app.Activity
-import android.text.format.Formatter
+import com.app.spacesaver.ui.components.formatSize
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,6 +34,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.spacesaver.R
+import com.app.spacesaver.data.model.MediaType
 import com.app.spacesaver.data.model.key
 import com.app.spacesaver.data.model.totalBytes
 import com.app.spacesaver.ui.components.DangerButton
@@ -60,14 +61,17 @@ fun ReviewScreen(
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val cancelled by viewModel.cancelled.collectAsStateWithLifecycle()
-    var askLegacyConfirm by rememberSaveable { mutableStateOf(false) }
+    var askConfirm by rememberSaveable { mutableStateOf(false) }
 
     val items = (state as? LargeFilesState.Ready)?.items.orEmpty()
     val selected = selection.pick(items)
     val count = selected.size
     val bytes = selected.totalBytes()
-    val sizeText = Formatter.formatShortFileSize(context, bytes)
+    val sizeText = formatSize(context, bytes)
     val countText = pluralStringResource(R.plurals.files_count, count, count)
+    val docs = selected.filter { it.type == MediaType.Other }
+    // Only plain trash when nothing selected is a document: documents can never go to Trash.
+    val trashOnly = viewModel.usesTrash && docs.isEmpty()
 
     LaunchedEffect(viewModel) { viewModel.finishedEvents.collect { onFinished() } }
     // Everything was unticked here: there is nothing left to review.
@@ -94,7 +98,13 @@ fun ReviewScreen(
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
-                stringResource(if (viewModel.usesTrash) R.string.review_note_trash else R.string.review_note_delete),
+                stringResource(
+                    when {
+                        trashOnly -> R.string.review_note_trash
+                        viewModel.usesTrash -> R.string.review_note_mixed
+                        else -> R.string.review_note_delete
+                    },
+                ),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -105,7 +115,7 @@ fun ReviewScreen(
                     name = item.name,
                     folder = item.folder,
                     date = item.dateText(dateFormat, unknownDate),
-                    sizeText = Formatter.formatShortFileSize(context, item.sizeBytes),
+                    sizeText = formatSize(context, item.sizeBytes),
                     selected = selection.isSelected(item.key),
                     onSelectedChange = { viewModel.toggle(item) },
                     thumbnail = { MediaThumbnail(item) },
@@ -127,17 +137,16 @@ fun ReviewScreen(
                 Text(stringResource(R.string.review_working), style = MaterialTheme.typography.bodyLarge)
             }
             DangerButton(
-                text = if (viewModel.usesTrash) {
+                text = if (trashOnly) {
                     pluralStringResource(R.plurals.review_action_trash, count, count)
                 } else {
                     pluralStringResource(R.plurals.review_action_delete, count, count)
                 },
                 onClick = {
-                    val request = viewModel.trashRequest()
-                    if (request != null) {
-                        launcher.launch(IntentSenderRequest.Builder(request).build())
-                    } else if (!viewModel.usesTrash) {
-                        askLegacyConfirm = true
+                    if (viewModel.needsOwnConfirmation) {
+                        askConfirm = true
+                    } else {
+                        viewModel.trashRequest()?.let { launcher.launch(IntentSenderRequest.Builder(it).build()) }
                     }
                 },
                 enabled = count > 0 && !busy,
@@ -146,20 +155,37 @@ fun ReviewScreen(
         }
     }
 
-    if (askLegacyConfirm) {
-        // Android 10 and older have no system confirmation, so we ask with the exact count and size.
+    if (askConfirm) {
+        // Android has no confirmation of its own for documents (deleted for good) or on Android 10 and older,
+        // so we ask with the exact count and size of what cannot be restored.
+        val docsCountText = pluralStringResource(R.plurals.files_count, docs.size, docs.size)
+        val docsSizeText = formatSize(context, docs.totalBytes())
         AlertDialog(
-            onDismissRequest = { askLegacyConfirm = false },
+            onDismissRequest = { askConfirm = false },
             title = { Text(stringResource(R.string.review_confirm_delete_title)) },
-            text = { Text(stringResource(R.string.review_confirm_delete_body, countText, sizeText)) },
+            text = {
+                Text(
+                    if (docs.isNotEmpty() && viewModel.usesTrash) {
+                        stringResource(R.string.review_confirm_docs_body, docsCountText, docsSizeText)
+                    } else {
+                        stringResource(R.string.review_confirm_delete_body, countText, sizeText)
+                    },
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
-                    askLegacyConfirm = false
-                    viewModel.deleteLegacy()
+                    askConfirm = false
+                    // Media goes to Trash through Android's own dialog; documents are deleted after it is approved.
+                    val request = viewModel.trashRequest()
+                    if (request != null) {
+                        launcher.launch(IntentSenderRequest.Builder(request).build())
+                    } else {
+                        viewModel.deleteLegacy()
+                    }
                 }) { Text(stringResource(R.string.review_action_delete_short)) }
             },
             dismissButton = {
-                TextButton(onClick = { askLegacyConfirm = false }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = { askConfirm = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }

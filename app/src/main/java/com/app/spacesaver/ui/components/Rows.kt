@@ -94,12 +94,14 @@ fun FileRow(
     onSelectedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     thumbnail: @Composable () -> Unit = {},
+    /** False for a row that cannot be ticked, e.g. the copy that is always kept. */
+    enabled: Boolean = true,
 ) {
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = Dimens.MinTouchTarget)
-            .clickable(role = Role.Checkbox) { onSelectedChange(!selected) }
+            .clickable(enabled = enabled, role = Role.Checkbox) { onSelectedChange(!selected) }
             // Padding after clickable, so the tap area and highlight reach both screen edges.
             .padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -123,7 +125,7 @@ fun FileRow(
             )
         }
         Text(sizeText, style = MaterialTheme.typography.labelLarge)
-        Checkbox(checked = selected, onCheckedChange = null)
+        Checkbox(checked = selected, onCheckedChange = null, enabled = enabled)
     }
 }
 

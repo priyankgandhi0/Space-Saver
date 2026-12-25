@@ -24,6 +24,7 @@ data class ExtraColors(
     val chartVideos: Color,
     val chartPhotos: Color,
     val chartAudio: Color,
+    val chartDocuments: Color,
     val chartOther: Color,
 )
 
@@ -37,6 +38,7 @@ internal val LightExtraColors = ExtraColors(
     chartVideos = Color(0xFFEC4899),
     chartPhotos = Color(0xFFF59E0B),
     chartAudio = Color(0xFF0D9488),
+    chartDocuments = Color(0xFF0284C7),
     chartOther = Color(0xFF94A3B8),
 )
 
@@ -50,6 +52,7 @@ internal val DarkExtraColors = ExtraColors(
     chartVideos = Color(0xFFEC4899),
     chartPhotos = Color(0xFFF59E0B),
     chartAudio = Color(0xFF0D9488),
+    chartDocuments = Color(0xFF38BDF8),
     chartOther = Color(0xFF94A3B8),
 )
 

@@ -1,10 +1,18 @@
 package com.app.spacesaver.navigation
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import com.app.spacesaver.R
+import com.app.spacesaver.data.model.MediaItem
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -24,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -39,7 +48,9 @@ import com.app.spacesaver.data.model.MediaType
 import com.app.spacesaver.data.permissions.AccessChecker
 import com.app.spacesaver.data.permissions.MediaAccess
 import com.app.spacesaver.ui.cleanup.CleanScreen
+import com.app.spacesaver.ui.cleanup.CleanupSource
 import com.app.spacesaver.ui.cleanup.CleanupViewModel
+import com.app.spacesaver.ui.cleanup.DuplicatesScreen
 import com.app.spacesaver.ui.cleanup.LargeFilesScreen
 import com.app.spacesaver.ui.cleanup.ResultScreen
 import com.app.spacesaver.ui.cleanup.ReviewScreen
@@ -83,6 +94,47 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
     // Shared by Large files, Review and Result so the selection carries across them.
     val cleanup: CleanupViewModel = viewModel()
 
+    val snackbarHost = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    // Kept here so the snackbar outlives the Result screen; only what was captured at Done is restored.
+    var undoItems by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
+        val items = undoItems
+        if (res.resultCode == Activity.RESULT_OK && items.isNotEmpty()) {
+            scope.launch {
+                // Count only what MediaStore lists again; never claim an unverified restore.
+                val back = cleanup.countPutBack(items)
+                val text = when {
+                    back == null || back <= 0 -> null
+                    back == items.size -> resources.getString(
+                        R.string.snackbar_restored, resources.getQuantityString(R.plurals.files_count, back, back),
+                    )
+                    else -> resources.getString(R.string.snackbar_restored_partial, back, items.size)
+                }
+                if (text != null) snackbarHost.showSnackbar(text)
+            }
+        }
+    }
+
+    fun offerUndo(items: List<MediaItem>) {
+        if (items.isEmpty()) return
+        scope.launch {
+            snackbarHost.currentSnackbarData?.dismiss()
+            val label = resources.getQuantityString(R.plurals.files_count, items.size, items.size)
+            val outcome = snackbarHost.showSnackbar(
+                message = resources.getString(R.string.snackbar_trashed, label),
+                actionLabel = resources.getString(R.string.snackbar_undo),
+                duration = SnackbarDuration.Long,
+            )
+            if (outcome == SnackbarResult.ActionPerformed) {
+                val sender = cleanup.undoRequest(items) ?: return@launch
+                undoItems = items
+                restoreLauncher.launch(IntentSenderRequest.Builder(sender).build())
+            }
+        }
+    }
+
     fun navigate(route: String) {
         val needsAccess = route in mediaRoutes &&
             listOf(MediaType.Image, MediaType.Video, MediaType.Audio).all { access.mediaAccess(it) == MediaAccess.None }
@@ -90,6 +142,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHost) },
         bottomBar = {
             if (showBottomBar) {
                 // Four labels do not fit at 200% font scale, so only the bar's labels are capped at 130%.
@@ -188,6 +241,23 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     onAllowAccess = { navController.navigate(Routes.PERMISSION) },
                 )
             }
+            composable(Routes.SCREENSHOTS) {
+                LargeFilesScreen(
+                    viewModel = cleanup,
+                    onBack = { navController.popBackStack() },
+                    onReview = { navController.navigate(Routes.REVIEW) },
+                    onAllowAccess = { navController.navigate(Routes.PERMISSION) },
+                    source = CleanupSource.Screenshots,
+                )
+            }
+            composable(Routes.DUPLICATES) {
+                DuplicatesScreen(
+                    viewModel = cleanup,
+                    onBack = { navController.popBackStack() },
+                    onReview = { navController.navigate(Routes.REVIEW) },
+                    onAllowAccess = { navController.navigate(Routes.PERMISSION) },
+                )
+            }
             composable(Routes.REVIEW) {
                 ReviewScreen(
                     viewModel = cleanup,
@@ -201,10 +271,14 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             composable(Routes.RESULT) {
                 ResultScreen(
                     viewModel = cleanup,
-                    onDone = { navController.popBackStack(Routes.HOME, inclusive = false) },
+                    onDone = {
+                        val items = cleanup.undoItems()
+                        navController.popBackStack(Routes.HOME, inclusive = false)
+                        offerUndo(items)
+                    },
                 )
             }
-            screens.filter { it.route != Routes.HOME }.forEach { screen ->
+            screens.filter { it.route != Routes.HOME && it.route != Routes.SCREENSHOTS && it.route != Routes.DUPLICATES }.forEach { screen ->
                 composable(screen.route) {
                     PlaceholderScreen(
                         title = screen.title,

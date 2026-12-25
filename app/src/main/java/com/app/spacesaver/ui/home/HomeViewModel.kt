@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.spacesaver.data.AppsRepository
+import com.app.spacesaver.data.DocumentRepository
 import com.app.spacesaver.data.MediaRepository
 import com.app.spacesaver.data.StorageRepository
 import com.app.spacesaver.data.model.MediaTotals
@@ -30,12 +31,14 @@ data class HomeData(
     val appsBytes: Long?,
     val large: CountAndSize?,
     val screenshots: CountAndSize?,
+    /** Total size of documents and other files in the folders the user picked. Null if no folder is picked. */
+    val documentsBytes: Long? = null,
 ) {
     /** Used space not explained by the measured categories. */
     val otherBytes: Long
         get() {
             val known = (media?.photosBytes ?: 0L) + (media?.videosBytes ?: 0L) +
-                (media?.audioBytes ?: 0L) + (appsBytes ?: 0L)
+                (media?.audioBytes ?: 0L) + (appsBytes ?: 0L) + (documentsBytes ?: 0L)
             return (summary.usedBytes - known).coerceAtLeast(0L)
         }
 }
@@ -49,6 +52,7 @@ sealed interface HomeUiState {
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val storage = StorageRepository(app)
     private val media = MediaRepository(app)
+    private val documentsRepo = DocumentRepository(app)
     private val apps = AppsRepository(app)
     private val access = AccessChecker(app)
 
@@ -85,8 +89,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             if (videos != MediaAccess.None) add(MediaType.Video)
             if (audio != MediaAccess.None) add(MediaType.Audio)
         }
-        val large = if (readable.isEmpty()) null else {
-            media.largeItems(readable, LARGE_FILE_MIN_BYTES).let { CountAndSize(it.size, it.sumOf { i -> i.sizeBytes }) }
+        val documents = if (documentsRepo.folders().isEmpty()) emptyList() else documentsRepo.largeItems(LARGE_FILE_MIN_BYTES)
+        val large = if (readable.isEmpty() && documents.isEmpty()) null else {
+            val items = (if (readable.isEmpty()) emptyList() else media.largeItems(readable, LARGE_FILE_MIN_BYTES)) + documents
+            CountAndSize(items.size, items.sumOf { i -> i.sizeBytes })
         }
         val shots = if (photos == MediaAccess.None) null else {
             media.screenshots().let { CountAndSize(it.size, it.sumOf { i -> i.sizeBytes }) }
@@ -101,6 +107,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             photos == MediaAccess.Partial || videos == MediaAccess.Partial -> MediaAccess.Partial
             else -> MediaAccess.None
         }
-        return HomeData(summary, overall, totals, appsBytes, large, shots)
+        val documentsBytes = if (documentsRepo.folders().isEmpty()) null else documentsRepo.totalBytes()
+        return HomeData(summary, overall, totals, appsBytes, large, shots, documentsBytes)
     }
 }

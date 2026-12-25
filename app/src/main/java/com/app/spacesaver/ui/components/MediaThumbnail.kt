@@ -5,6 +5,7 @@ import android.util.Size
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Videocam
@@ -49,6 +50,7 @@ fun MediaThumbnail(item: MediaItem, modifier: Modifier = Modifier) {
             MediaType.Video -> Icons.Rounded.Videocam
             MediaType.Image -> Icons.Rounded.Image
             MediaType.Audio -> Icons.Rounded.MusicNote
+            MediaType.Other -> Icons.Rounded.Description
         }
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }

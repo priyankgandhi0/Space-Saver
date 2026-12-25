@@ -87,6 +87,34 @@
     <!-- Large files -->
     <string name="large_title">Large files</string>
     <string name="large_subtitle">Files over 100 MB, biggest first. Nothing is selected for you.</string>
+    <string name="dup_title">Duplicate media</string>
+    <string name="dup_summary">%1$s, %2$s. Removing the extras frees %3$s.</string>
+    <string name="dup_rule">The oldest copy is the original. At least one copy of every file is always kept.</string>
+    <string name="dup_select_extras">Select extra copies</string>
+    <string name="dup_kept">This copy is kept</string>
+    <string name="dup_group_header">Group %1$d · %2$s · %3$s each</string>
+    <string name="dup_empty_title">No duplicates found</string>
+    <string name="dup_empty_body">SpaceSaver found no photos, videos or audio files with exactly the same content.</string>
+    <string name="dup_error_body">Something went wrong while looking for duplicates.</string>
+    <string name="dup_scanning_title">Looking for duplicates</string>
+    <string name="dup_scanning_progress">Checked %1$d of %2$d files</string>
+    <string name="dup_scanning_body">Only files with exactly the same content count. Large libraries can take a while.</string>
+    <plurals name="dup_groups">
+        <item quantity="one">%1$d group</item>
+        <item quantity="other">%1$d groups</item>
+    </plurals>
+    <plurals name="dup_extras">
+        <item quantity="one">%1$d extra copy</item>
+        <item quantity="other">%1$d extra copies</item>
+    </plurals>
+    <plurals name="dup_copies">
+        <item quantity="one">%1$d copy</item>
+        <item quantity="other">%1$d copies</item>
+    </plurals>
+    <string name="shots_title">Screenshots</string>
+    <string name="shots_subtitle">Screenshots on your phone, newest first. Nothing is selected for you.</string>
+    <string name="shots_empty_title">No screenshots</string>
+    <string name="shots_empty_body">SpaceSaver found no screenshots in your photos.</string>
     <string name="large_empty_title">No large files</string>
     <string name="large_empty_body">There are no files over 100 MB that SpaceSaver can see.</string>
     <string name="large_error_title">Couldn\'t read your files</string>
@@ -97,12 +125,21 @@
     <string name="filter_videos">Videos</string>
     <string name="filter_photos">Photos</string>
     <string name="filter_audio">Audio</string>
+    <string name="filter_documents">Documents &amp; other</string>
+    <string name="folders_title">Include documents and other files</string>
+    <string name="folders_body">To find PDFs, Word and Excel files and other files, choose the folders to scan, such as Documents. Android doesn\'t let apps pick the whole Download folder, but you can pick folders inside it. SpaceSaver only lists files. It deletes nothing until you review and confirm, and these files are deleted for good, not moved to Trash.</string>
+    <string name="folders_choose">Choose a folder</string>
+    <string name="category_documents">Documents</string>
+    <string name="folders_add_more">Add another folder</string>
+    <string name="folders_remove">Stop scanning %1$s</string>
     <string name="unknown_date">Date unknown</string>
 
     <!-- Review -->
     <string name="review_title">Review</string>
     <string name="review_summary">%1$s · %2$s</string>
     <string name="review_note_trash">These files move to Trash and stay there for 30 days. Space is freed when Trash is emptied. Android asks you to confirm.</string>
+    <string name="review_note_mixed">Photos, videos and audio move to Trash. Documents and other files are deleted for good and cannot be restored.</string>
+    <string name="review_confirm_docs_body">%1$s · %2$s of documents and other files will be deleted for good and cannot be restored. Photos, videos and audio then go to Trash after Android asks you to confirm.</string>
     <string name="review_note_delete">These files are deleted for good. They cannot be restored.</string>
     <plurals name="review_action_trash">
         <item quantity="one">Move %1$d file to Trash</item>
@@ -122,6 +159,11 @@
     <string name="result_title_trashed">Moved to Trash</string>
     <string name="result_title_deleted">Deleted</string>
     <string name="result_title_none">Nothing was removed</string>
+    <string name="snackbar_trashed">%1$s moved to Trash</string>
+    <string name="snackbar_undo">Undo</string>
+    <string name="snackbar_restored">%1$s put back</string>
+    <string name="snackbar_restored_partial">%1$d of %2$d files put back</string>
+    <string name="result_cheer">Nice work! You cleared out</string>
     <string name="result_trash_note">Trash keeps them for 30 days. Space is freed when they are removed from Trash.</string>
     <string name="result_failed">%1$s could not be removed and are still on your phone.</string>
     <string name="result_none_body">Your files are unchanged.</string>

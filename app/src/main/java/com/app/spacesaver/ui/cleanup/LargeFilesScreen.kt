@@ -1,6 +1,8 @@
 package com.app.spacesaver.ui.cleanup
 
-import android.text.format.Formatter
+import com.app.spacesaver.ui.components.formatSize
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -17,13 +19,22 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -38,6 +49,7 @@ import com.app.spacesaver.data.model.key
 import com.app.spacesaver.data.model.totalBytes
 import com.app.spacesaver.ui.components.FileRow
 import com.app.spacesaver.ui.components.MediaThumbnail
+import com.app.spacesaver.ui.components.PermissionCard
 import com.app.spacesaver.ui.components.ScreenHeader
 import com.app.spacesaver.ui.components.SelectionBar
 import com.app.spacesaver.ui.components.StateView
@@ -54,12 +66,19 @@ fun LargeFilesScreen(
     onReview: () -> Unit,
     onAllowAccess: () -> Unit,
     modifier: Modifier = Modifier,
+    source: CleanupSource = CleanupSource.LargeFiles,
 ) {
+    val isShots = source == CleanupSource.Screenshots
     val state by viewModel.state.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
+    var hideFolderCard by rememberSaveable { mutableStateOf(false) }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree != null) viewModel.addFolder(tree)
+    }
     // Reload on every return, e.g. after granting access or after a deletion.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.open(source) }
     val context = LocalContext.current
 
     Column(
@@ -67,14 +86,58 @@ fun LargeFilesScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        ScreenHeader(stringResource(R.string.large_title), onBack)
+        ScreenHeader(stringResource(if (isShots) R.string.shots_title else R.string.large_title), onBack)
+        if (!isShots && state !is LargeFilesState.Loading) {
+            if (folders.isEmpty() && !hideFolderCard) {
+                PermissionCard(
+                    title = stringResource(R.string.folders_title),
+                    reason = stringResource(R.string.folders_body),
+                    onAllow = { folderPicker.launch(null) },
+                    onNotNow = { hideFolderCard = true },
+                    modifier = Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Sm),
+                    allowText = stringResource(R.string.folders_choose),
+                )
+            } else {
+                // Picked folders, each removable. Removing only stops scanning; files are never touched.
+                if (folders.isNotEmpty()) {
+                    Row(
+                        Modifier
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Xs),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.Sm),
+                    ) {
+                        folders.forEach { folder ->
+                            val removeLabel = stringResource(R.string.folders_remove, folder.name)
+                            InputChip(
+                                selected = false,
+                                onClick = { viewModel.removeFolder(folder) },
+                                label = { Text(folder.name) },
+                                trailingIcon = {
+                                    Icon(
+                                        Icons.Rounded.Close,
+                                        contentDescription = removeLabel,
+                                        modifier = Modifier.size(InputChipDefaults.IconSize),
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+                TextButton(
+                    onClick = { folderPicker.launch(null) },
+                    modifier = Modifier.padding(horizontal = Dimens.Sm),
+                ) {
+                    Text(stringResource(if (folders.isEmpty()) R.string.folders_choose else R.string.folders_add_more))
+                }
+            }
+        }
         when (val s = state) {
             LargeFilesState.Loading -> StateView(ViewState.Loading)
             LargeFilesState.Error -> StateView(
                 ViewState.Error(
                     stringResource(R.string.large_error_title),
                     stringResource(R.string.large_error_body),
-                    onRetry = viewModel::load,
+                    onRetry = { viewModel.open(source) },
                 ),
             )
             LargeFilesState.NoAccess -> StateView(
@@ -89,8 +152,8 @@ fun LargeFilesScreen(
                 if (s.items.isEmpty()) {
                     StateView(
                         ViewState.Empty(
-                            stringResource(R.string.large_empty_title),
-                            stringResource(R.string.large_empty_body),
+                            stringResource(if (isShots) R.string.shots_empty_title else R.string.large_empty_title),
+                            stringResource(if (isShots) R.string.shots_empty_body else R.string.large_empty_body),
                         ),
                     )
                 } else {
@@ -102,7 +165,7 @@ fun LargeFilesScreen(
                     val unknownDate = stringResource(R.string.unknown_date)
 
                     Text(
-                        stringResource(R.string.large_subtitle),
+                        stringResource(if (isShots) R.string.shots_subtitle else R.string.large_subtitle),
                         Modifier.padding(horizontal = Dimens.ScreenGutter),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -131,7 +194,7 @@ fun LargeFilesScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            Formatter.formatShortFileSize(context, visible.totalBytes()),
+                            formatSize(context, visible.totalBytes()),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -151,7 +214,7 @@ fun LargeFilesScreen(
                                 name = item.name,
                                 folder = item.folder,
                                 date = item.dateText(dateFormat, unknownDate),
-                                sizeText = Formatter.formatShortFileSize(context, item.sizeBytes),
+                                sizeText = formatSize(context, item.sizeBytes),
                                 selected = selection.isSelected(item.key),
                                 onSelectedChange = { viewModel.toggle(item) },
                                 thumbnail = { MediaThumbnail(item) },
@@ -160,7 +223,7 @@ fun LargeFilesScreen(
                     }
                     SelectionBar(
                         count = selectedItems.size,
-                        sizeText = Formatter.formatShortFileSize(context, selectedItems.totalBytes()),
+                        sizeText = formatSize(context, selectedItems.totalBytes()),
                         actionText = stringResource(R.string.action_review),
                         onAction = {
                             viewModel.beginReview()
@@ -177,6 +240,7 @@ internal fun MediaType.filterLabel(): Int = when (this) {
     MediaType.Video -> R.string.filter_videos
     MediaType.Image -> R.string.filter_photos
     MediaType.Audio -> R.string.filter_audio
+    MediaType.Other -> R.string.filter_documents
 }
 
 internal fun MediaItem.dateText(format: DateFormat, unknown: String): String =

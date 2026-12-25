@@ -12,7 +12,10 @@ data class StorageSummary(val totalBytes: Long, val freeBytes: Long) {
 }
 
 enum class MediaType {
-    Image, Video, Audio;
+    Image, Video, Audio,
+
+    /** Documents, archives, APKs and any other non-media file, from folders the user picked. */
+    Other;
 
     /** A getter, not a constructor value, so this enum loads in plain JVM tests. */
     val collectionUri: Uri
@@ -20,6 +23,7 @@ enum class MediaType {
             Image -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
             Video -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
             Audio -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+            Other -> MediaStore.Files.getContentUri("external")
         }
 }
 
@@ -31,9 +35,11 @@ data class MediaItem(
     val dateModifiedSec: Long,
     val sizeBytes: Long,
     val type: MediaType,
+    /** Set for documents found in a folder the user picked; their [id] is a hash of this address. */
+    val sourceUri: Uri? = null,
 ) {
     /** Built on demand, so plain JVM tests can create items without Android classes. */
-    val uri: Uri get() = ContentUris.withAppendedId(type.collectionUri, id)
+    val uri: Uri get() = sourceUri ?: ContentUris.withAppendedId(type.collectionUri, id)
 }
 
 /** Total size of readable media. When access is partial these cover only the selected items. */

@@ -17,6 +17,7 @@
     <string name="action_get_started">Get started</string>
     <string name="state_loading">Loading</string>
     <string name="storage_used_of_total">of %1$s</string>
+    <string name="storage_ring_description">%1$s used of %2$s, %3$d%% full</string>
     <string name="selected_count_size">%1$d selected · %2$s</string>
 
     <!-- Onboarding -->
@@ -208,4 +209,48 @@
     <string name="result_none_body">Your files are unchanged.</string>
     <string name="result_missing_title">Nothing to show</string>
     <string name="result_missing_body">There is no recent clean-up to report.</string>
+
+    <!-- Phase 7: History, Settings, legal, reminder -->
+    <string name="history_title">History</string>
+    <string name="history_empty_title">No cleanups yet</string>
+    <string name="history_empty_message">Cleanups you finish will show up here.</string>
+    <string name="history_total">%1$s cleared in total</string>
+    <string name="history_row_trash">%1$s · %2$s moved to Trash</string>
+    <string name="history_row_deleted">%1$s · %2$s deleted</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_clear_title">Clear history?</string>
+    <string name="history_clear_message">This removes the list only. Your files are not affected.</string>
+    <string name="history_source_large">Large files</string>
+    <string name="history_source_duplicates">Duplicates</string>
+    <string name="history_source_screenshots">Screenshots</string>
+    <string name="history_source_folder">Folder scan</string>
+    <string name="history_source_category">Category</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_section_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_section_reminders">Reminders</string>
+    <string name="settings_reminder">Weekly storage reminder</string>
+    <string name="settings_reminder_hint">One quiet notification a week. Off by default.</string>
+    <string name="settings_reminder_blocked">Notifications are off for SpaceSaver in Android settings.</string>
+    <string name="settings_section_more">More</string>
+    <string name="settings_history">Cleanup history</string>
+    <string name="settings_legal">Privacy, Terms and About</string>
+    <string name="reminder_channel">Storage reminders</string>
+    <string name="reminder_title">Time for a storage check</string>
+    <string name="reminder_text">See what you can clear to free up space.</string>
+
+    <string name="legal_title">Privacy, Terms and About</string>
+    <string name="legal_privacy_heading">Privacy</string>
+    <string name="legal_privacy_body">SpaceSaver works on your phone. Your files, file names and photos are never uploaded. The app reads storage information only to show sizes and to let you choose what to remove. Nothing is deleted unless you select it and confirm. Cleanup history stays on this device and you can clear it any time in History. Ads may be added in a later version; if so, this text will be updated and you will be asked for consent where the law requires it.</string>
+    <string name="legal_terms_heading">Terms</string>
+    <string name="legal_terms_body">SpaceSaver is provided as is. Photos, videos and audio go to your phone\'s Trash on Android 11 and newer, where you can restore them for a limited time. Documents and files from folders you pick, and all files on Android 10 and older, are deleted for good. Please check your selection before you confirm.</string>
+    <string name="legal_about_heading">About</string>
+    <string name="legal_about_version">SpaceSaver version %1$s</string>
+    <string name="legal_contact">Contact: support@example.com</string>
 </resources>

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -65,13 +67,14 @@ fun StorageRing(
     val target = fraction.coerceIn(0f, 1f)
     val percent = (target * 100).toInt()
     val inPreview = LocalInspectionMode.current
+    val ringDescription = stringResource(R.string.storage_ring_description, usedText, totalText, percent)
     // Animates in on first show. Previews show the final value straight away.
     val animated = remember { Animatable(if (inPreview) target else 0f) }
     LaunchedEffect(target) { animated.animateTo(target, tween(900, easing = FastOutSlowInEasing)) }
     Box(
         modifier = modifier
             .size(Dimens.RingSize)
-            .semantics { contentDescription = "$usedText $totalText, $percent%" },
+            .semantics { contentDescription = ringDescription },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(Dimens.RingSize)) {
@@ -140,7 +143,7 @@ fun CategoryBar(segments: List<CategorySegment>, modifier: Modifier = Modifier) 
                 Row(
                     Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .then(if (s.onClick != null) Modifier.clickable(onClick = s.onClick) else Modifier)
+                        .then(if (s.onClick != null) Modifier.heightIn(min = Dimens.MinTouchTarget).clickable(role = Role.Button, onClick = s.onClick) else Modifier)
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

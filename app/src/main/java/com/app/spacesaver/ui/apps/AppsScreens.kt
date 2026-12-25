@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
@@ -89,7 +91,7 @@ fun AppsScreen(
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Text(
             stringResource(R.string.apps_title),
-            Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Md),
+            Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Md).semantics { heading() },
             style = MaterialTheme.typography.headlineMedium,
         )
         when (val s = state) {

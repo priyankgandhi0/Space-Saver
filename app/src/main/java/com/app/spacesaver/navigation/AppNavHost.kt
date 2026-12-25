@@ -13,7 +13,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import com.app.spacesaver.R
 import com.app.spacesaver.data.model.MediaItem
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -63,22 +65,10 @@ import com.app.spacesaver.ui.home.HomeScreen
 import com.app.spacesaver.ui.onboarding.OnboardingScreen
 import com.app.spacesaver.ui.onboarding.PermissionScreen
 import com.app.spacesaver.ui.onboarding.SplashScreen
-import com.app.spacesaver.ui.screens.PlaceholderScreen
+import com.app.spacesaver.ui.history.HistoryScreen
+import com.app.spacesaver.ui.settings.LegalScreen
+import com.app.spacesaver.ui.settings.SettingsScreen
 import kotlinx.coroutines.launch
-
-/** Screens that are still placeholders. Each is removed here as its phase is built. */
-private data class Screen(val route: String, val title: String, val links: List<String> = emptyList())
-
-private val screens = listOf(
-    Screen(Routes.DUPLICATES, "Duplicates", listOf(Routes.REVIEW)),
-    Screen(Routes.SCREENSHOTS, "Screenshots", listOf(Routes.REVIEW)),
-    Screen(Routes.FOLDER_SCAN, "Folder scan", listOf(Routes.REVIEW)),
-    Screen(Routes.HISTORY, "History"),
-    Screen(Routes.SETTINGS, "Settings", listOf(Routes.LEGAL)),
-    Screen(Routes.LEGAL, "Privacy, Terms, About"),
-)
-
-private val titles = screens.associate { it.route to it.title }
 
 /** Features that read media and so need access first. */
 private val mediaRoutes = setOf(Routes.LARGE_FILES, Routes.DUPLICATES, Routes.SCREENSHOTS)
@@ -181,7 +171,19 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         NavHost(
             navController = navController,
             startDestination = Routes.SPLASH,
-            modifier = Modifier.padding(padding),
+            // Result draws its hero behind the status bar, so it does not take the top inset here.
+            modifier = Modifier.padding(
+                if (destination?.route == Routes.RESULT) {
+                    val dir = LocalLayoutDirection.current
+                    PaddingValues(
+                        start = padding.calculateLeftPadding(dir),
+                        end = padding.calculateRightPadding(dir),
+                        bottom = padding.calculateBottomPadding(),
+                    )
+                } else {
+                    padding
+                },
+            ),
         ) {
             composable(Routes.SPLASH) {
                 val prefs = remember { AppPreferences(context) }
@@ -327,17 +329,14 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     },
                 )
             }
-            screens.filter { it.route != Routes.HOME && it.route != Routes.SCREENSHOTS && it.route != Routes.DUPLICATES && it.route != Routes.FOLDER_SCAN }.forEach { screen ->
-                composable(screen.route) {
-                    PlaceholderScreen(
-                        title = screen.title,
-                        links = screen.links.map { it to (titles[it] ?: it) },
-                        onNavigate = { route -> navigate(route) },
-                        canGoBack = !showBottomBar,
-                        onBack = { navController.popBackStack() },
-                    )
-                }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(
+                    onOpenHistory = { navController.navigate(Routes.HISTORY) },
+                    onOpenLegal = { navController.navigate(Routes.LEGAL) },
+                )
             }
+            composable(Routes.HISTORY) { HistoryScreen(onBack = { navController.popBackStack() }) }
+            composable(Routes.LEGAL) { LegalScreen(onBack = { navController.popBackStack() }) }
         }
     }
 }

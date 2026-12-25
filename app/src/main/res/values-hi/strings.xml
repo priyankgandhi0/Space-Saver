@@ -1,0 +1,256 @@
+<resources>
+    <string name="app_name">SpaceSaver</string>
+    <string name="tagline">देखें आपके फ़ोन में क्या जगह घेर रहा है। इसे सुरक्षित तरीके से साफ़ करें।</string>
+
+    <string name="tab_home">होम</string>
+    <string name="tab_clean">सफ़ाई</string>
+    <string name="tab_apps">ऐप्स</string>
+    <string name="tab_settings">सेटिंग</string>
+
+    <string name="ad_label">विज्ञापन</string>
+    <string name="action_allow">अनुमति दें</string>
+    <string name="action_select_more_photos">और फ़ोटो चुनें</string>
+    <string name="action_not_now">अभी नहीं</string>
+    <string name="action_retry">फिर कोशिश करें</string>
+    <string name="action_next">आगे</string>
+    <string name="action_skip">छोड़ें</string>
+    <string name="action_get_started">शुरू करें</string>
+    <string name="state_loading">लोड हो रहा है</string>
+    <string name="storage_used_of_total">%1$s में से</string>
+    <string name="storage_ring_description">%2$s में से %1$s इस्तेमाल हुआ, %3$d%% भरा</string>
+    <string name="selected_count_size">%1$d चुने गए · %2$s</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_1_title">देखें आपके फ़ोन में क्या जगह घेर रहा है</string>
+    <string name="onboarding_1_body">SpaceSaver आपके फ़ोटो, वीडियो, ऑडियो और ऐप्स के असली साइज़ दिखाता है। कुछ भी गढ़ा हुआ नहीं है, और कुछ भी आपके फ़ोन से बाहर नहीं जाता।</string>
+    <string name="onboarding_2_title">हर डिलीट पर आपकी मंज़ूरी</string>
+    <string name="onboarding_2_body">आपके लिए कुछ भी पहले से नहीं चुना जाता। आप सूची देखते हैं, कुल साइज़ देखते हैं, और कुछ हटाने से पहले पुष्टि करते हैं।</string>
+
+    <!-- Permission explanation -->
+    <string name="permission_title">अपने फ़ोटो, वीडियो और ऑडियो तक पहुँच की अनुमति दें</string>
+    <string name="permission_body">आपका मीडिया मापने और बड़ी फ़ाइलें ढूँढने के लिए SpaceSaver को इसकी ज़रूरत है। यह सिर्फ़ फ़ाइल के नाम, साइज़ और तारीख़ें पढ़ता है। क्या डिलीट करना है, यह आप तय करते हैं।</string>
+    <string name="permission_partial_note">Android 14 और उसके बाद के वर्शन में आप सिर्फ़ कुछ फ़ोटो की अनुमति दे सकते हैं। तब सिर्फ़ वही आइटम स्कैन होते हैं।</string>
+    <string name="permission_denied_title">पहुँच बंद है</string>
+    <string name="permission_denied_body">आप इसे Android सेटिंग में चालू कर सकते हैं। इसके बिना भी ऐप का बाकी हिस्सा काम करता रहेगा।</string>
+    <string name="action_open_settings">सेटिंग खोलें</string>
+
+    <!-- Home -->
+    <string name="home_title">आपकी स्टोरेज</string>
+    <string name="home_storage_percent">स्टोरेज %1$d%% भरी है</string>
+    <string name="home_free_space">%1$s खाली</string>
+    <string name="suggestion_title">देखने के लिए %1$s की बड़ी फ़ाइलें</string>
+    <string name="suggestion_body">100 MB से बड़ी %1$d फ़ाइलें। क्या हटाना है, यह आप चुनते हैं।</string>
+    <string name="home_partial_access_note">सिर्फ़ आपके चुने हुए फ़ोटो और वीडियो स्कैन होते हैं।</string>
+    <string name="home_section_free_up">जगह खाली करें</string>
+    <string name="home_error_title">आपकी स्टोरेज नहीं पढ़ी जा सकी</string>
+    <string name="home_error_body">मापते समय कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।</string>
+    <string name="home_permission_title">अपने फ़ोटो, वीडियो और ऑडियो दिखाएँ</string>
+    <string name="home_permission_body">जगह कौन घेर रहा है यह देखने और बड़ी फ़ाइलें ढूँढने के लिए मीडिया की पहुँच दें।</string>
+
+    <string name="category_apps">ऐप्स</string>
+    <string name="category_videos">वीडियो</string>
+    <string name="category_photos">फ़ोटो</string>
+    <string name="category_audio">ऑडियो</string>
+    <string name="category_other">अन्य</string>
+    <string name="category_used">इस्तेमाल की गई जगह</string>
+    <string name="category_other_unmeasured_apps">ऐप्स, सिस्टम और अन्य</string>
+
+    <string name="card_large_files">बड़ी फ़ाइलें</string>
+    <string name="card_duplicates">डुप्लिकेट मीडिया</string>
+    <string name="card_screenshots">स्क्रीनशॉट</string>
+    <string name="card_folder_scan">फ़ोल्डर स्कैन करें</string>
+    <string name="card_unused_apps">अनइस्तेमाल किए ऐप्स</string>
+    <string name="card_large_files_empty">100 MB से बड़ी कोई फ़ाइल नहीं</string>
+    <string name="card_large_files_value">%1$d फ़ाइलें · %2$s</string>
+    <string name="card_screenshots_empty">कोई स्क्रीनशॉट नहीं मिला</string>
+    <string name="card_screenshots_value">%1$d स्क्रीनशॉट · %2$s</string>
+    <string name="card_duplicates_hint">हू-ब-हू एक जैसी कॉपियाँ ढूँढें</string>
+    <string name="card_folder_scan_hint">आपके चुने फ़ोल्डर में दस्तावेज़, APK और ZIP</string>
+    <string name="card_unused_apps_hint">वे ऐप्स देखें जो हाल में नहीं खोले</string>
+    <string name="card_needs_access">साइज़ देखने के लिए पहुँच की अनुमति दें</string>
+    <string name="card_screenshots_hint">आपकी स्क्रीन से सहेजी गई तस्वीरें</string>
+    <string name="card_large_files_hint">100 MB से बड़ी फ़ाइलें, सबसे बड़ी पहले</string>
+
+    <string name="action_back">वापस</string>
+    <string name="action_done">हो गया</string>
+    <string name="action_review">समीक्षा करें</string>
+    <string name="action_select_all">सभी चुनें</string>
+    <string name="action_clear_selection">हटाएँ</string>
+    <string name="action_cancel">रद्द करें</string>
+    <plurals name="files_count">
+        <item quantity="one">%1$d फ़ाइल</item>
+        <item quantity="other">%1$d फ़ाइलें</item>
+    </plurals>
+
+    <!-- Clean tab -->
+    <string name="clean_title">सफ़ाई</string>
+    <string name="clean_subtitle">चुनें क्या देखना है। क्या हटेगा, यह आप तय करते हैं।</string>
+
+    <!-- Large files -->
+    <string name="large_title">बड़ी फ़ाइलें</string>
+    <string name="large_subtitle">100 MB से बड़ी फ़ाइलें, सबसे बड़ी पहले। आपके लिए कुछ भी पहले से नहीं चुना जाता।</string>
+    <string name="dup_title">डुप्लिकेट मीडिया</string>
+    <string name="dup_summary">%1$s, %2$s। अतिरिक्त कॉपियाँ हटाने से %3$s खाली होगा।</string>
+    <string name="dup_rule">सबसे पुरानी कॉपी मूल मानी जाती है। हर फ़ाइल की कम से कम एक कॉपी हमेशा रखी जाती है।</string>
+    <string name="dup_select_extras">अतिरिक्त कॉपियाँ चुनें</string>
+    <string name="dup_kept">यह कॉपी रखी जाएगी</string>
+    <string name="dup_group_header">समूह %1$d · %2$s · हर एक %3$s</string>
+    <string name="dup_empty_title">कोई डुप्लिकेट नहीं मिला</string>
+    <string name="dup_empty_body">SpaceSaver को ऐसे कोई फ़ोटो, वीडियो या ऑडियो फ़ाइल नहीं मिले जिनकी सामग्री हू-ब-हू एक जैसी हो।</string>
+    <string name="dup_error_body">डुप्लिकेट ढूँढते समय कुछ गड़बड़ हो गई।</string>
+    <string name="dup_scanning_title">डुप्लिकेट ढूँढे जा रहे हैं</string>
+    <string name="dup_scanning_progress">%2$d में से %1$d फ़ाइलें जाँची गईं</string>
+    <string name="dup_scanning_body">सिर्फ़ वही फ़ाइलें गिनी जाती हैं जिनकी सामग्री हू-ब-हू एक जैसी हो। बड़ी लाइब्रेरी में समय लग सकता है।</string>
+    <plurals name="dup_groups">
+        <item quantity="one">%1$d समूह</item>
+        <item quantity="other">%1$d समूह</item>
+    </plurals>
+    <plurals name="dup_extras">
+        <item quantity="one">%1$d अतिरिक्त कॉपी</item>
+        <item quantity="other">%1$d अतिरिक्त कॉपियाँ</item>
+    </plurals>
+    <plurals name="dup_copies">
+        <item quantity="one">%1$d कॉपी</item>
+        <item quantity="other">%1$d कॉपियाँ</item>
+    </plurals>
+    <string name="shots_title">स्क्रीनशॉट</string>
+    <string name="shots_subtitle">आपके फ़ोन के स्क्रीनशॉट, सबसे नए पहले। आपके लिए कुछ भी पहले से नहीं चुना जाता।</string>
+    <string name="shots_empty_title">कोई स्क्रीनशॉट नहीं</string>
+    <string name="shots_empty_body">SpaceSaver को आपके फ़ोटो में कोई स्क्रीनशॉट नहीं मिला।</string>
+    <string name="folder_title">फ़ोल्डर स्कैन करें</string>
+    <string name="folder_subtitle">आपके चुने फ़ोल्डरों की हर फ़ाइल, सबसे बड़ी पहले। फ़ाइलें हमेशा के लिए डिलीट होती हैं। आपके लिए कुछ भी पहले से नहीं चुना जाता।</string>
+    <string name="folder_empty_title">दिखाने के लिए कोई फ़ाइल नहीं</string>
+    <string name="folder_empty_body">फ़ोल्डर चुनें और देखें उसमें क्या जगह घेर रहा है।</string>
+    <string name="apps_title">ऐप्स</string>
+    <string name="apps_tab_unused">अनइस्तेमाल</string>
+    <string name="apps_tab_largest">सबसे बड़े</string>
+    <string name="apps_tab_cache">कैश</string>
+    <string name="apps_sub_unused">पिछले 30 दिनों में न खोले गए ऐप्स, सबसे पुराने पहले। सिस्टम ऐप्स कभी नहीं दिखाए जाते। हर अनइंस्टॉल की पुष्टि आप करते हैं।</string>
+    <string name="apps_sub_largest">सबसे ज़्यादा जगह लेने वाले ऐप्स, उनके कैश को छोड़कर।</string>
+    <string name="apps_sub_cache">सबसे ज़्यादा कैश वाले ऐप्स। इसे Android सेटिंग में साफ़ करें; यह दोबारा बढ़ सकता है।</string>
+    <string name="apps_no_usage">कोई इस्तेमाल दर्ज नहीं</string>
+    <string name="apps_last_used">आख़िरी बार इस्तेमाल: %1$s</string>
+    <string name="apps_cache_size">कैश %1$s</string>
+    <string name="apps_empty_title">दिखाने के लिए कुछ नहीं</string>
+    <string name="apps_empty_body">अभी इस सूची में कोई ऐप मेल नहीं खाता।</string>
+    <string name="apps_error_title">आपके ऐप्स नहीं पढ़े जा सके</string>
+    <string name="apps_error_body">थोड़ी देर बाद फिर कोशिश करें।</string>
+    <string name="apps_no_access_title">उपयोग की पहुँच बंद है</string>
+    <string name="apps_no_access_body">ऐप के साइज़ और उन्हें आख़िरी बार कब इस्तेमाल किया गया यह पढ़ने के लिए SpaceSaver को उपयोग की पहुँच चाहिए। यह कभी नहीं देखता कि आप ऐप्स के अंदर क्या करते हैं।</string>
+    <string name="apps_open_settings">सेटिंग खोलें</string>
+    <string name="apps_detail_title">ऐप</string>
+    <string name="apps_detail_size">ऐप का साइज़</string>
+    <string name="apps_detail_cache">कैश</string>
+    <string name="apps_cache_note">Android किसी ऐप का कैश सिर्फ़ उसी के सेटिंग पेज से साफ़ करने देता है। ऐप इस्तेमाल करने पर कैश फिर भर जाता है।</string>
+    <string name="apps_open_app_settings">कैश साफ़ करने के लिए ऐप सेटिंग खोलें</string>
+    <string name="apps_uninstall">अनइंस्टॉल करें</string>
+    <string name="apps_gone_title">ऐप नहीं मिला</string>
+    <string name="apps_gone_body">हो सकता है इसे अनइंस्टॉल कर दिया गया हो।</string>
+    <string name="large_empty_title">कोई बड़ी फ़ाइल नहीं</string>
+    <string name="large_empty_body">SpaceSaver को 100 MB से बड़ी कोई फ़ाइल नहीं दिख रही।</string>
+    <string name="large_error_title">आपकी फ़ाइलें नहीं पढ़ी जा सकीं</string>
+    <string name="large_error_body">बड़ी फ़ाइलें ढूँढते समय कुछ गड़बड़ हो गई।</string>
+    <string name="large_no_access_title">मीडिया की पहुँच बंद है</string>
+    <string name="large_no_access_body">बड़ी फ़ाइलें ढूँढने के लिए अपने फ़ोटो, वीडियो और ऑडियो की पहुँच दें।</string>
+    <string name="filter_all">सभी</string>
+    <string name="filter_videos">वीडियो</string>
+    <string name="filter_photos">फ़ोटो</string>
+    <string name="filter_audio">ऑडियो</string>
+    <string name="filter_documents">दस्तावेज़ और अन्य</string>
+    <string name="folders_title">दस्तावेज़ और अन्य फ़ाइलें शामिल करें</string>
+    <string name="folders_body">PDF, Word, Excel और अन्य फ़ाइलें ढूँढने के लिए स्कैन करने वाले फ़ोल्डर चुनें, जैसे Documents। Android ऐप्स को पूरा Download फ़ोल्डर चुनने नहीं देता, लेकिन आप उसके अंदर के फ़ोल्डर चुन सकते हैं। SpaceSaver सिर्फ़ फ़ाइलों की सूची दिखाता है। आपकी समीक्षा और पुष्टि के बिना यह कुछ भी डिलीट नहीं करता, और ये फ़ाइलें ट्रैश में नहीं जातीं, हमेशा के लिए डिलीट होती हैं।</string>
+    <string name="folders_choose">फ़ोल्डर चुनें</string>
+    <string name="category_documents">दस्तावेज़</string>
+    <string name="folders_add_more">एक और फ़ोल्डर जोड़ें</string>
+    <string name="folder_show_hidden">छिपी हुई दिखाएँ</string>
+    <string name="category_subtitle">डिफ़ॉल्ट रूप से सबसे बड़ी फ़ाइलें पहले। आपके लिए कुछ भी पहले से नहीं चुना जाता।</string>
+    <string name="category_empty_title">कुछ नहीं मिला</string>
+    <string name="category_empty_body">इस फ़ोन पर इस प्रकार की कोई फ़ाइल नहीं मिली।</string>
+    <string name="category_empty_body_documents">फ़ोल्डर चुनें और देखें उसमें कौन से दस्तावेज़ हैं।</string>
+    <string name="sort_largest">सबसे बड़ी</string>
+    <string name="sort_newest">सबसे नई</string>
+    <string name="sort_oldest">सबसे पुरानी</string>
+    <string name="scanning_percent">%1$d%%</string>
+    <string name="folders_remove">%1$s को स्कैन करना बंद करें</string>
+    <string name="unknown_date">तारीख़ अज्ञात</string>
+
+    <!-- Review -->
+    <string name="review_title">समीक्षा</string>
+    <string name="review_summary">%1$s · %2$s</string>
+    <string name="review_note_trash">ये फ़ाइलें ट्रैश में जाती हैं और 30 दिन तक वहीं रहती हैं। ट्रैश खाली होने पर जगह खाली होती है। Android आपसे पुष्टि माँगेगा।</string>
+    <string name="review_note_mixed">फ़ोटो, वीडियो और ऑडियो ट्रैश में जाते हैं। दस्तावेज़ और अन्य फ़ाइलें हमेशा के लिए डिलीट होती हैं और वापस नहीं लाई जा सकतीं।</string>
+    <string name="review_confirm_docs_body">%1$s · दस्तावेज़ और अन्य फ़ाइलों का %2$s हमेशा के लिए डिलीट होगा और वापस नहीं लाया जा सकेगा। Android के पुष्टि माँगने के बाद फ़ोटो, वीडियो और ऑडियो ट्रैश में जाएँगे।</string>
+    <string name="review_note_delete">ये फ़ाइलें हमेशा के लिए डिलीट होती हैं। इन्हें वापस नहीं लाया जा सकता।</string>
+    <plurals name="review_action_trash">
+        <item quantity="one">%1$d फ़ाइल ट्रैश में भेजें</item>
+        <item quantity="other">%1$d फ़ाइलें ट्रैश में भेजें</item>
+    </plurals>
+    <plurals name="review_action_delete">
+        <item quantity="one">%1$d फ़ाइल डिलीट करें</item>
+        <item quantity="other">%1$d फ़ाइलें डिलीट करें</item>
+    </plurals>
+    <string name="review_action_delete_short">डिलीट करें</string>
+    <string name="review_cancelled">कुछ भी नहीं हटाया गया। आपकी फ़ाइलें जस की तस हैं।</string>
+    <string name="review_working">जाँचा जा रहा है कि क्या हटा</string>
+    <string name="review_confirm_delete_title">हमेशा के लिए डिलीट करें?</string>
+    <string name="review_confirm_delete_body">%1$s · %2$s डिलीट हो जाएगा और वापस नहीं लाया जा सकेगा।</string>
+
+    <!-- Result -->
+    <string name="result_title_trashed">ट्रैश में भेजा गया</string>
+    <string name="result_title_deleted">डिलीट हो गया</string>
+    <string name="result_title_none">कुछ भी नहीं हटाया गया</string>
+    <string name="snackbar_trashed">%1$s ट्रैश में भेजा गया</string>
+    <string name="snackbar_undo">पूर्ववत करें</string>
+    <string name="snackbar_restored">%1$s वापस रख दिया गया</string>
+    <string name="snackbar_restored_partial">%2$d में से %1$d फ़ाइलें वापस रखी गईं</string>
+    <string name="result_cheer">बहुत बढ़िया! आपने साफ़ किया</string>
+    <string name="result_trash_note">ट्रैश इन्हें 30 दिन रखता है। ट्रैश से हटने पर जगह खाली होती है।</string>
+    <string name="result_failed">%1$s हटाया नहीं जा सका और अब भी आपके फ़ोन पर है।</string>
+    <string name="result_none_body">आपकी फ़ाइलें जस की तस हैं।</string>
+    <string name="result_missing_title">दिखाने के लिए कुछ नहीं</string>
+    <string name="result_missing_body">बताने के लिए हाल की कोई सफ़ाई नहीं है।</string>
+
+    <!-- Phase 7: History, Settings, legal, reminder -->
+    <string name="history_title">इतिहास</string>
+    <string name="history_empty_title">अभी तक कोई सफ़ाई नहीं</string>
+    <string name="history_empty_message">आपकी पूरी की गई सफ़ाइयाँ यहाँ दिखेंगी।</string>
+    <string name="history_total">कुल %1$s साफ़ किया गया</string>
+    <string name="history_row_trash">%1$s · %2$s ट्रैश में भेजा गया</string>
+    <string name="history_row_deleted">%1$s · %2$s डिलीट किया गया</string>
+    <string name="history_clear">इतिहास साफ़ करें</string>
+    <string name="history_clear_title">इतिहास साफ़ करें?</string>
+    <string name="history_clear_message">इससे सिर्फ़ यह सूची हटेगी। आपकी फ़ाइलों पर कोई असर नहीं पड़ेगा।</string>
+    <string name="history_source_large">बड़ी फ़ाइलें</string>
+    <string name="history_source_duplicates">डुप्लिकेट</string>
+    <string name="history_source_screenshots">स्क्रीनशॉट</string>
+    <string name="history_source_folder">फ़ोल्डर स्कैन</string>
+    <string name="history_source_category">श्रेणी</string>
+
+    <string name="settings_title">सेटिंग</string>
+    <string name="settings_section_appearance">दिखावट</string>
+    <string name="settings_theme">थीम</string>
+    <string name="settings_theme_system">सिस्टम डिफ़ॉल्ट</string>
+    <string name="settings_theme_light">लाइट</string>
+    <string name="settings_theme_dark">डार्क</string>
+    <string name="settings_section_language">भाषा</string>
+    <string name="settings_language_system">सिस्टम डिफ़ॉल्ट</string>
+    <string name="settings_section_reminders">रिमाइंडर</string>
+    <string name="settings_reminder">साप्ताहिक स्टोरेज रिमाइंडर</string>
+    <string name="settings_reminder_hint">हफ़्ते में एक शांत नोटिफ़िकेशन। डिफ़ॉल्ट रूप से बंद।</string>
+    <string name="settings_reminder_blocked">Android सेटिंग में SpaceSaver के लिए नोटिफ़िकेशन बंद हैं।</string>
+    <string name="settings_section_more">और</string>
+    <string name="settings_history">सफ़ाई का इतिहास</string>
+    <string name="settings_legal">गोपनीयता, शर्तें और जानकारी</string>
+    <string name="reminder_channel">स्टोरेज रिमाइंडर</string>
+    <string name="reminder_title">स्टोरेज जाँचने का समय</string>
+    <string name="reminder_text">देखें जगह खाली करने के लिए आप क्या साफ़ कर सकते हैं।</string>
+
+    <string name="legal_title">गोपनीयता, शर्तें और जानकारी</string>
+    <string name="legal_privacy_heading">गोपनीयता</string>
+    <string name="legal_privacy_body">SpaceSaver आपके फ़ोन पर ही काम करता है। आपकी फ़ाइलें, फ़ाइल के नाम और फ़ोटो कभी अपलोड नहीं होते। ऐप स्टोरेज की जानकारी सिर्फ़ साइज़ दिखाने और आपको यह चुनने देने के लिए पढ़ता है कि क्या हटाना है। आपके चुनने और पुष्टि करने के बिना कुछ भी डिलीट नहीं होता। सफ़ाई का इतिहास इसी डिवाइस पर रहता है और आप उसे कभी भी इतिहास में जाकर साफ़ कर सकते हैं। भविष्य के वर्शन में विज्ञापन जोड़े जा सकते हैं; ऐसा होने पर यह टेक्स्ट अपडेट किया जाएगा और जहाँ कानून ज़रूरी करता है वहाँ आपसे सहमति ली जाएगी।</string>
+    <string name="legal_terms_heading">शर्तें</string>
+    <string name="legal_terms_body">SpaceSaver जैसा है वैसा ही उपलब्ध कराया जाता है। Android 11 और नए वर्शन में फ़ोटो, वीडियो और ऑडियो आपके फ़ोन के ट्रैश में जाते हैं, जहाँ से आप सीमित समय तक उन्हें वापस ला सकते हैं। दस्तावेज़ और आपके चुने फ़ोल्डरों की फ़ाइलें, और Android 10 व पुराने वर्शन की सभी फ़ाइलें, हमेशा के लिए डिलीट होती हैं। कृपया पुष्टि करने से पहले अपना चयन जाँच लें।</string>
+    <string name="legal_about_heading">जानकारी</string>
+    <string name="legal_about_version">SpaceSaver वर्शन %1$s</string>
+    <string name="legal_contact">संपर्क: support@example.com</string>
+</resources>

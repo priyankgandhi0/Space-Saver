@@ -27,6 +27,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.app.spacesaver.R
 import com.app.spacesaver.navigation.Routes
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.app.spacesaver.ui.components.CleanupCard
 import com.app.spacesaver.ui.theme.Dimens
 import com.app.spacesaver.ui.theme.SpaceSaverTheme
@@ -43,7 +45,7 @@ fun CleanScreen(onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(Dimens.Lg),
     ) {
         Spacer(Modifier.height(Dimens.Lg))
-        Text(stringResource(R.string.clean_title), style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.clean_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
         Text(
             stringResource(R.string.clean_subtitle),
             style = MaterialTheme.typography.bodyLarge,

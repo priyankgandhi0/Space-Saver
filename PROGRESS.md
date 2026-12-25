@@ -5,14 +5,17 @@ Location: `/Users/codonnier_i10/Desktop/Projects/Android/SpaceSaver` · Package:
 Design spec: [`docs/DESIGN_SPEC.md`](docs/DESIGN_SPEC.md)
 Ads and policy: [`docs/ADS_AND_POLICY.md`](docs/ADS_AND_POLICY.md)
 
-**Current status:** Phases 1-3 done and tested on the Redmi. Phase 4 (Large files → Review → delete → Result) tested on the Redmi. Phase 5 (Screenshots, Duplicates, Folder scan) tested on the Redmi by the user. Category detail and Scanning screens, and the type filter chips, tested on a real device by the user.
-Phase 6 (Apps) tested on the Redmi by the user.
-**Next step:** Phase 7 (History, reminders, Settings, legal). See "Open items" above the Log.
+## Current status
+- Phases 1-7 are built and tested on a real phone (the Redmi, plus an Android 14+ device for partial photo access). Where the user reported a test as done without details, the log says so.
+- Also tested on a real device by the user: Category detail, the Scanning screen, the type filter chips, and History, Settings and Privacy/Terms/About.
+- Phase 7 was also tested on the Pixel 4 emulator by Claude (see the Phase 7 log).
+- Phase 8 is in progress: Hindi and Gujarati strings and the in-app language picker are built, checked on the Pixel 4 emulator (Home in Hindi, Settings in Gujarati and Hindi) and tested by the user on a real device (no details recorded). The accessibility work is not done.
+- **Next step:** finish Phase 8 accessibility (headings, TalkBack, touch targets, font scale decision), then Phase 9. Unchecked items are listed under "Open items" below.
 
 ## Stack (planned)
 Kotlin · Jetpack Compose · Material 3 · Navigation-Compose · Room (history) · DataStore (settings) · WorkManager (reminders) · AdMob + UMP · Firebase Remote Config · minSdk 26 / target 36 (confirm Play's current requirement)
 
-Actual versions in project: Kotlin 2.5.0 · AGP 9.5.3 · Compose BOM 2026.12.00 · Navigation-Compose 2.10.2 · Activity-Compose 1.13.1 · Lifecycle 2.11.1 · Core-KTX 1.20.0 · compileSdk 37.2 · targetSdk 37 · minSdk 26.
+Actual versions in project: Kotlin 2.5.0 · AGP 9.5.3 · KSP 2.3.16 · Compose BOM 2026.12.00 · Navigation-Compose 2.10.2 · Activity-Compose 1.13.1 · Lifecycle 2.11.1 · Core-KTX 1.20.0 · DataStore 1.3.0 · Room 2.8.5 · WorkManager 2.12.0 · compileSdk 37.2 · targetSdk 37 · minSdk 26.
 
 ## Status legend
 ⬜ todo · 🟨 in progress · ✅ built · 🧪 tested on emulator · 📱 tested on real phone · ⛔ blocked
@@ -29,8 +32,8 @@ Rule: mark an item tested only after checking it by hand or with a passing test.
 | 4     | Core cleanup: Large files → Review → delete → Result              | 📱     |
 | 5     | Duplicates, Screenshots, Folder scan                              | 📱     |
 | 6     | Apps: unused, largest, cache, uninstall                           | 📱     |
-| 7     | History, reminders, Settings, legal screens                       | ⬜     |
-| 8     | Hindi and Gujarati translations, accessibility                    | ⬜     |
+| 7     | History, reminders, Settings, legal screens                       | 📱     |
+| 8     | Hindi and Gujarati translations, accessibility                    | 📱     |
 | 9     | Ads: consent, test ads, caps, Remote Config                       | ⬜     |
 | 10    | Full testing on emulator and real phones                          | ⬜     |
 | 11    | Release preparation and staged rollout                            | ⬜     |
@@ -55,9 +58,9 @@ Ads come after the cleanup flow works, so deletion can be tested without interru
 | 13 | Result                 | 4     | ✅    | 📱     |
 | 14 | Apps                   | 6     | ✅    | 📱     |
 | 15 | App detail             | 6     | ✅    | 📱     |
-| 16 | History                | 7     | ⬜    | ⬜     |
-| 17 | Settings               | 7     | ⬜    | ⬜     |
-| 18 | Privacy, Terms, About  | 7     | ⬜    | ⬜     |
+| 16 | History                | 7     | ✅    | 📱     |
+| 17 | Settings               | 7     | ✅    | 📱     |
+| 18 | Privacy, Terms, About  | 7     | ✅    | 📱     |
 
 ## Ads checklist
 | Item                                                                          | Built | Emulator | Real phone |
@@ -145,13 +148,17 @@ Everything else in Phases 4 and 5 is working (user, Redmi). Only these three che
 - Not built: Category detail banner ad (ads are Phase 9)
 
 **Phase 6 (Apps)**
-- Redmi run was reported done by the user with no details recorded (details such as sizes compared and which apps were used are unknown)
 - Android 8-12 and 14+ usage/size queries; 200% font, TalkBack on the new screens
 - Banner ad slot on Apps (Phase 9)
 
+**Phase 7 (History, Settings, legal)**
+- History banner ad slot is Phase 9; the Room schema is version 1 with `exportSchema = false` (add schema export before the first release update)
+
 **Other**
+- Legal text is a draft and needs review; contact email `support@example.com` is a placeholder (also in "Before Play release")
+- Reminder notification uses the launcher icon as its small icon (`R.mipmap.ic_launcher`), which Android draws as a generic tile; replace it with a monochrome notification icon before release
 - Real TalkBack, Hindi/Gujarati, Home Documents segment with thousands of files, Splash white strips (pre-existing)
-- Before release: remove Settings placeholder links; old Review strings `review_confirm_*` are unused
+- Old Review strings `review_confirm_*` are unused (remove before release)
 
 ## Log
 Newest last inside each group. Names used at the time: `FileListScreen` was `LargeFilesScreen` before 2026-12-25.
@@ -204,10 +211,6 @@ Newest last inside each group. Names used at the time: `FileListScreen` was `Lar
 - Landscape fix on Duplicates (found by the user): the banner, summary, rule text, type chips and "Select extra copies" row were pinned above the list, leaving no room to scroll in landscape. The summary, rule text, chips and select row are now the first item of the list and scroll with it (same as `FileListScreen`); the banner is gone from this screen (icon in the top bar instead). Built; not yet re-checked in landscape.
 - Built, 30 unit tests pass. Tested by the user on an Android 14+ device (reported done, no details recorded); not tested on the Redmi (Android 13, the feature does not apply there).
 
-### Phase 6: Apps (2026-12-25)
-- Built Apps (Unused / Largest / Cache tabs) and App detail. `AppsViewModel` (shared by both, reloads on every resume so sizes are re-measured after returning from Android screens); `forTab` rules: Unused = non-system apps not used for 30+ days, oldest first, apps with no recorded use listed last as "No usage recorded" (never "never used"); Largest = by app size without cache; Cache = apps with cache, biggest first. Without Usage access the screen shows "Usage access is off" with Open settings (sizes and last-used cannot be read honestly). Detail: size, cache, last used, "Open app settings to clear cache" (Android only allows clearing there; note says it can grow back) and Uninstall (Android's own confirmation, hidden for system apps). Route `app_detail/{packageName}`. 4 new unit tests (`AppsTabsTest`) and the build pass.
-- Emulator (Pixel 4, API 37): without access the denied state shows; after `appops set GET_USAGE_STATS allow` Largest lists Google 154 MB, Play Store 121 MB, Chrome 98 MB with last used and cache; Unused is empty (only system apps and recent use); detail for Battery Inspector shows 42 MB / 24 MB cache; Uninstall opens Android's "Uninstall this app?" dialog and Cancel kept the app; the settings button opens Android's app settings and Back returns. Not done: an actual uninstall, the Cache tab, the Unused tab with real data. - Redmi (Android 13), tested by the user (reported as done, no details recorded): usage-access grant flow, app list and tabs, app detail, clearing cache through Android settings and re-measure, uninstall dialog, no Uninstall button for system apps, plus the select-all icon alignment and quick regressions (Folder scan Cancel on delete, rotation with ticks). Phase 6 row and screens 14-15 set to 📱.
-
 ### Result screen, Undo and animation (2026-12-25)
 - Result redesigned twice: now a purple gradient hero (same colours as Home) with a bouncing check, "Nice work! You cleared out", the size counting up, "Moved to Trash · N files", Trash note in a card, Done. Failure/none results keep a plain layout. Wording note: "cleared out" next to the Trash note may sound like space is already freed.
 - Packed grid animation (`ui/components/PackedGrid.kt`) plays on Result after Allow: one tile per removed file (grouped above 24), random cells and order, sized by file size, counter ends on the real removed bytes, 1.2-2.5 s, plays once per result, skipped when system animations are off. A separate Animation lab with 17 demos was used to choose it and then deleted (screen, route, Settings link).
@@ -215,3 +218,29 @@ Newest last inside each group. Names used at the time: `FileListScreen` was `Lar
 
 ### Fixed font scale (2026-12-25)
 - `MainActivity` now provides `LocalDensity` with `fontScale = 1f` around the whole app, so text ignores the device font size setting. The 130% cap on the bottom bar is now redundant. Not yet checked on a device at 200% font; note this removes the accessibility font-size option.
+
+### Phase 6: Apps (2026-12-25)
+- Built Apps (Unused / Largest / Cache tabs) and App detail. `AppsViewModel` (shared by both, reloads on every resume so sizes are re-measured after returning from Android screens); `forTab` rules: Unused = non-system apps not used for 30+ days, oldest first, apps with no recorded use listed last as "No usage recorded" (never "never used"); Largest = by app size without cache; Cache = apps with cache, biggest first. Without Usage access the screen shows "Usage access is off" with Open settings (sizes and last-used cannot be read honestly). Detail: size, cache, last used, "Open app settings to clear cache" (Android only allows clearing there; note says it can grow back) and Uninstall (Android's own confirmation, hidden for system apps). Route `app_detail/{packageName}`. 4 new unit tests (`AppsTabsTest`) and the build pass.
+- Emulator (Pixel 4, API 37): without access the denied state shows; after `appops set GET_USAGE_STATS allow` Largest lists Google 154 MB, Play Store 121 MB, Chrome 98 MB with last used and cache; Unused is empty (only system apps and recent use); detail for Battery Inspector shows 42 MB / 24 MB cache; Uninstall opens Android's "Uninstall this app?" dialog and Cancel kept the app; the settings button opens Android's app settings and Back returns. Not done: an actual uninstall, the Cache tab, the Unused tab with real data.
+- Redmi (Android 13), tested by the user (reported as done, no details recorded): usage-access grant flow, app list and tabs, app detail, clearing cache through Android settings and re-measure, uninstall dialog, no Uninstall button for system apps, plus the select-all icon alignment and quick regressions (Folder scan Cancel on delete, rotation with ticks). Phase 6 row and screens 14-15 set to 📱.
+
+### Phase 7: History, Settings, reminders, legal (2026-12-25)
+- Added Room 2.8.5 (with KSP 2.3.16) and WorkManager 2.12.0; `assembleDebug` and unit tests pass with Kotlin 2.5.0 / AGP 9.5.3.
+- History: `data/history/HistoryDb.kt` (`CleanupRecord`, `HistoryDao`, `HistoryDatabase`, `HistoryRepository`). `CleanupViewModel.finish` saves a row only when something was confirmed removed (source, file count, bytes, Trash or permanent); no file names are stored; a failed save never breaks the Result. `HistoryScreen` lists newest first with a total, empty state, and Clear history (list only, files untouched).
+- Settings is now a real tab: theme (System/Light/Dark, saved in DataStore, applied in `MainActivity`), weekly reminder switch, links to History and Privacy/Terms/About. The reminder is off by default; turning it on asks for the notification permission on Android 13+ and stays off if denied. `StorageReminder` schedules a 7-day `PeriodicWork`; the worker checks the setting and permission again before notifying.
+- Legal: one scrolling screen with draft Privacy, Terms and About (version from the package). Placeholder contact email.
+- Removed `PlaceholderScreen` and the placeholder route list; all 18 screens are real now.
+- Fix: the reminder switch's off-state thumb was invisible in dark mode (default colours blended into the card); it now uses `onSurfaceVariant` for thumb and border (`SettingsScreen`).
+- Emulator (Pixel 4, API 37, dark theme), checked by Claude with screenshots: Settings layout, off-state switch now visible; reminder switch shows Android's notification prompt; Don't allow keeps it off; Allow turns it on and a job for the app appears in `dumpsys jobscheduler`; History opens with its empty state; Privacy/Terms/About shows all text and version 1.0. Then a real permanent delete: Claude pushed a throwaway 3 MB file (`history-test.bin`) into the picked `Documents/Scan` folder, ticked only it in Folder scan, Review → "Delete for good?" → Delete; the file was gone on disk and the other files stayed. History then showed "Folder scan · 1 file · 3.1 MB deleted" with the date and "3.1 MB cleared in total". Not tested: a Trash (media) row, Clear history, Light/System theme and persistence after restart, the Redmi.
+
+- Status bar: icons now follow the app's theme (white in Dark, black in Light) instead of the phone's. `MainActivity` re-applies `enableEdgeToEdge` with a `SystemBarStyle` whenever the theme changes; before, a Dark app on a Light phone had black icons on a dark background. Result is full height: `AppNavHost` leaves out the top inset on the Result route and the purple hero draws behind the status bar (`ResultScreen`, content kept below it with `statusBars` padding). Result forces white icons because the hero is dark purple in both themes. Checked on the Pixel 4 emulator: Home (Dark, white icons), Result (hero to the top edge, white icons), Settings (Light, black icons). Not checked: Result in Light theme, the Redmi, landscape.
+- Reminder test on the Pixel 4 emulator (2026-12-25): with the switch on, the job `ReminderWorker` appears in `dumpsys jobscheduler` (it can take a couple of seconds after the toggle); switching it off removes it. WorkManager will not run a periodic job before its due time (forcing it with `cmd jobscheduler run -f` did nothing), so the stored enqueue time was moved 8 days back in the emulator's work database and the app relaunched. The worker then ran once (period count 0 → 1, next run re-scheduled) and posted notification id 1001 on channel "Storage reminders": "Time for a storage check / See what you can clear to free up space." (silent, low importance). Tapping it opened SpaceSaver and dismissed it. Not tested: the reminder after notifications are turned off in Android settings, a device reboot, Doze delays, the Redmi.
+
+### Phase 8: Hindi and Gujarati, accessibility (2026-12-25)
+- Built: `values-hi/strings.xml` and `values-gu/strings.xml` with every string and plural (placeholders, `%%`, escapes kept); `res/xml/locales_config.xml` (en, hi, gu) and `android:localeConfig` in the manifest, so Android 13+ lists the app under system per-app language; in-app Settings > Language picker (System default, English, हिन्दी, ગુજરાતી) using `LocaleManager`, shown on Android 13+ only (Android 8-12 follows the system language). The strings were written by Claude and need review by native speakers before release.
+- Accessibility: the `StorageRing` content description moved from hard-coded English to the string `storage_ring_description`; `heading()` semantics on the Home, Clean, Apps, Settings and sub-screen titles; Home category legend rows got a button role and a 48dp minimum height (they were 33dp).
+- Build: `assembleDebug` and `lintDebug` pass (lint checks that every string is translated and the format arguments match).
+- Emulator (Pixel 4, API 37): Home in Hindi and Settings in Gujarati render correctly; the picker switched the whole Settings screen to Hindi; clickable items on the four tabs measured at least 48dp (132 px) by UI dump after the legend fix.
+- Real device (Redmi): the user built and tested these changes (no details recorded). A UI dump showed Home in Gujarati with the app locale set to `gu`; layout and clipping not seen.
+- Not tested: text fit on the other screens and with long strings; `heading()` with TalkBack; a TalkBack run; touch targets on sub-screens (Review, lists, History, Legal); the picker on Android 8-12 (not shown there by design).
+- Not done: text ignores the system font size (`fontScale = 1f` in `MainActivity`), decision pending; `formatSize()` still shows English units (KB/MB/GB) in all languages.

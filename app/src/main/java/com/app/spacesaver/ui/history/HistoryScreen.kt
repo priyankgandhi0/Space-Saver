@@ -1,0 +1,160 @@
+package com.app.spacesaver.ui.history
+
+import android.app.Application
+import android.text.format.DateUtils
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.app.spacesaver.R
+import com.app.spacesaver.data.history.CleanupRecord
+import com.app.spacesaver.data.history.HistoryRepository
+import com.app.spacesaver.ui.components.AppCard
+import com.app.spacesaver.ui.components.ScreenHeader
+import com.app.spacesaver.ui.components.formatSize
+import com.app.spacesaver.ui.theme.Dimens
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class HistoryViewModel(app: Application) : AndroidViewModel(app) {
+    private val repo = HistoryRepository(app)
+
+    /** Null until the first read, so the screen never flashes the empty message. */
+    val records: StateFlow<List<CleanupRecord>?> =
+        repo.records.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun clear() {
+        viewModelScope.launch { repo.clear() }
+    }
+}
+
+@Composable
+fun HistoryScreen(onBack: () -> Unit, viewModel: HistoryViewModel = viewModel()) {
+    val records by viewModel.records.collectAsStateWithLifecycle()
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
+    val list = records
+
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader(
+            title = stringResource(R.string.history_title),
+            onBack = onBack,
+            modifier = Modifier.padding(horizontal = Dimens.Xs),
+            actions = {
+                if (!list.isNullOrEmpty()) {
+                    IconButton(onClick = { confirmClear = true }) {
+                        Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.history_clear))
+                    }
+                }
+            },
+        )
+        when {
+            list == null -> Unit
+            list.isEmpty() -> Box(Modifier.fillMaxSize().padding(Dimens.ScreenGutter), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Dimens.Sm)) {
+                    Text(stringResource(R.string.history_empty_title), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.history_empty_message),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            else -> {
+                val context = LocalContext.current
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = Dimens.ScreenGutter, vertical = Dimens.Sm),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.Sm),
+                ) {
+                    item {
+                        // Only trashed bytes can still be restored, but both were removed from the normal listing.
+                        Text(
+                            stringResource(R.string.history_total, formatSize(context, list.sumOf { it.bytes })),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(bottom = Dimens.Xs),
+                        )
+                    }
+                    items(list, key = { it.id }) { RecordRow(it) }
+                }
+            }
+        }
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text(stringResource(R.string.history_clear_title)) },
+            text = { Text(stringResource(R.string.history_clear_message)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.clear(); confirmClear = false }) {
+                    Text(stringResource(R.string.history_clear))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun RecordRow(record: CleanupRecord) {
+    val context = LocalContext.current
+    val size = formatSize(context, record.bytes)
+    val files = pluralStringResource(R.plurals.files_count, record.fileCount, record.fileCount)
+    val outcome = if (record.usedTrash) {
+        stringResource(R.string.history_row_trash, files, size)
+    } else {
+        stringResource(R.string.history_row_deleted, files, size)
+    }
+    val whenText = DateUtils.formatDateTime(
+        context, record.timestampMillis,
+        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
+    )
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Dimens.Lg), verticalArrangement = Arrangement.spacedBy(Dimens.Xs)) {
+            Text(sourceLabel(record.source), style = MaterialTheme.typography.titleMedium)
+            Text(outcome, style = MaterialTheme.typography.bodyMedium)
+            Text(whenText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun sourceLabel(source: String): String = stringResource(
+    when (source) {
+        "LargeFiles" -> R.string.history_source_large
+        "Duplicates" -> R.string.history_source_duplicates
+        "Screenshots" -> R.string.history_source_screenshots
+        "FolderScan" -> R.string.history_source_folder
+        else -> R.string.history_source_category
+    },
+)

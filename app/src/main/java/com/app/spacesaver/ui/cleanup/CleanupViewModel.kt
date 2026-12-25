@@ -54,6 +54,7 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
     private val media = MediaRepository(app)
     private val documents = DocumentRepository(app)
     private val access = AccessChecker(app)
+    private val history = com.app.spacesaver.data.history.HistoryRepository(app)
 
     private val _state = MutableStateFlow<FileListState>(FileListState.Loading)
     val state: StateFlow<FileListState> = _state.asStateFlow()
@@ -396,6 +397,15 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 _selection.value = _selection.value.without(gone)
                 _result.value = outcome
+                if (outcome.removed.isNotEmpty()) {
+                    try {
+                        history.add(_source.value.name, outcome.removed.size, outcome.removedBytes, outcome.usedTrash)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // History is a convenience; never let it break a finished cleanup.
+                    }
+                }
                 finished.trySend(Unit)
             } finally {
                 _busy.value = false

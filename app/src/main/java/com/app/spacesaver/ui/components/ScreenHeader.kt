@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.app.spacesaver.R
 
@@ -35,7 +37,7 @@ fun ScreenHeader(
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
         }
-        Text(title, Modifier.padding(start = 4.dp).weight(1f), style = MaterialTheme.typography.titleLarge)
+        Text(title, Modifier.padding(start = 4.dp).weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         actions()
     }
 }

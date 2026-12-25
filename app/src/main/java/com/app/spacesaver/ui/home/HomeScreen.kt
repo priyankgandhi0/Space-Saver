@@ -43,6 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -111,7 +113,7 @@ fun HomeContent(data: HomeData, onNavigate: (String) -> Unit, modifier: Modifier
             verticalArrangement = Arrangement.spacedBy(Dimens.Lg),
         ) {
             Spacer(Modifier.height(Dimens.Lg))
-            Text(stringResource(R.string.home_title), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.home_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
 
             // Hero card: ring and plain-language status.
             AppCard(Modifier.fillMaxWidth()) {

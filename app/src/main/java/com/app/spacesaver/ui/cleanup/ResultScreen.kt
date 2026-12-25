@@ -38,6 +38,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,6 +71,15 @@ import com.app.spacesaver.ui.theme.Dimens
 @Composable
 fun ResultScreen(viewModel: CleanupViewModel, onDone: () -> Unit, modifier: Modifier = Modifier) {
     val result by viewModel.result.collectAsStateWithLifecycle()
+    // The hero is dark purple in both themes, so the status bar icons stay white here.
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view) {
+        val window = (view.context as? android.app.Activity)?.window
+        val controls = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        val before = controls?.isAppearanceLightStatusBars
+        controls?.isAppearanceLightStatusBars = false
+        onDispose { if (before != null) controls.isAppearanceLightStatusBars = before }
+    }
     ResultContent(result, onDone, modifier)
 }
 
@@ -172,6 +183,8 @@ private fun SuccessContent(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
                 .background(Brush.verticalGradient(listOf(extra.heroStart, extra.heroEnd)))
+                // The gradient runs under the status bar; the content stays below it.
+                .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(Dimens.ScreenGutter),
             verticalArrangement = Arrangement.spacedBy(Dimens.Md, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,

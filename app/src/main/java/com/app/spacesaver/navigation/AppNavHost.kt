@@ -47,11 +47,16 @@ import com.app.spacesaver.data.AppPreferences
 import com.app.spacesaver.data.model.MediaType
 import com.app.spacesaver.data.permissions.AccessChecker
 import com.app.spacesaver.data.permissions.MediaAccess
+import com.app.spacesaver.ui.apps.AppDetailScreen
+import com.app.spacesaver.ui.apps.AppsScreen
+import com.app.spacesaver.ui.apps.AppsViewModel
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import com.app.spacesaver.ui.cleanup.CleanScreen
 import com.app.spacesaver.ui.cleanup.CleanupSource
 import com.app.spacesaver.ui.cleanup.CleanupViewModel
 import com.app.spacesaver.ui.cleanup.DuplicatesScreen
-import com.app.spacesaver.ui.cleanup.LargeFilesScreen
+import com.app.spacesaver.ui.cleanup.FileListScreen
 import com.app.spacesaver.ui.cleanup.ResultScreen
 import com.app.spacesaver.ui.cleanup.ReviewScreen
 import com.app.spacesaver.ui.home.HomeScreen
@@ -65,13 +70,9 @@ import kotlinx.coroutines.launch
 private data class Screen(val route: String, val title: String, val links: List<String> = emptyList())
 
 private val screens = listOf(
-    Screen(Routes.CATEGORY_DETAIL, "Category detail"),
-    Screen(Routes.SCANNING, "Scanning", listOf(Routes.LARGE_FILES)),
     Screen(Routes.DUPLICATES, "Duplicates", listOf(Routes.REVIEW)),
     Screen(Routes.SCREENSHOTS, "Screenshots", listOf(Routes.REVIEW)),
     Screen(Routes.FOLDER_SCAN, "Folder scan", listOf(Routes.REVIEW)),
-    Screen(Routes.APPS, "Apps", listOf(Routes.APP_DETAIL)),
-    Screen(Routes.APP_DETAIL, "App detail"),
     Screen(Routes.HISTORY, "History"),
     Screen(Routes.SETTINGS, "Settings", listOf(Routes.LEGAL)),
     Screen(Routes.LEGAL, "Privacy, Terms, About"),
@@ -93,6 +94,8 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
     val access = remember { AccessChecker(context) }
     // Shared by Large files, Review and Result so the selection carries across them.
     val cleanup: CleanupViewModel = viewModel()
+    // Shared by the Apps list and App detail.
+    val appsViewModel: AppsViewModel = viewModel()
 
     val snackbarHost = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -136,7 +139,9 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
     }
 
     fun navigate(route: String) {
-        val needsAccess = route in mediaRoutes &&
+        // Photos, videos and audio need media access; documents come from folders the user picks.
+        val isMediaCategory = route.startsWith("${Routes.CATEGORY_DETAIL}/") && route != Routes.categoryDetail("documents")
+        val needsAccess = (route in mediaRoutes || isMediaCategory) &&
             listOf(MediaType.Image, MediaType.Video, MediaType.Audio).all { access.mediaAccess(it) == MediaAccess.None }
         navController.navigateTo(if (needsAccess) Routes.PERMISSION else route)
     }
@@ -234,7 +239,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             }
             composable(Routes.CLEAN) { CleanScreen(onNavigate = ::navigate) }
             composable(Routes.LARGE_FILES) {
-                LargeFilesScreen(
+                FileListScreen(
                     viewModel = cleanup,
                     onBack = { navController.popBackStack() },
                     onReview = { navController.navigate(Routes.REVIEW) },
@@ -242,12 +247,40 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 )
             }
             composable(Routes.SCREENSHOTS) {
-                LargeFilesScreen(
+                FileListScreen(
                     viewModel = cleanup,
                     onBack = { navController.popBackStack() },
                     onReview = { navController.navigate(Routes.REVIEW) },
                     onAllowAccess = { navController.navigate(Routes.PERMISSION) },
                     source = CleanupSource.Screenshots,
+                )
+            }
+            composable(Routes.FOLDER_SCAN) {
+                FileListScreen(
+                    viewModel = cleanup,
+                    onBack = { navController.popBackStack() },
+                    onReview = { navController.navigate(Routes.REVIEW) },
+                    onAllowAccess = { navController.navigate(Routes.PERMISSION) },
+                    source = CleanupSource.FolderScan,
+                )
+            }
+            composable(
+                Routes.CATEGORY_DETAIL_PATTERN,
+                arguments = listOf(navArgument(Routes.CATEGORY_ARG) { type = NavType.StringType }),
+            ) { entry ->
+                val category = when (entry.arguments?.getString(Routes.CATEGORY_ARG)) {
+                    "videos" -> MediaType.Video
+                    "audio" -> MediaType.Audio
+                    "documents" -> MediaType.Other
+                    else -> MediaType.Image
+                }
+                FileListScreen(
+                    viewModel = cleanup,
+                    onBack = { navController.popBackStack() },
+                    onReview = { navController.navigate(Routes.REVIEW) },
+                    onAllowAccess = { navController.navigate(Routes.PERMISSION) },
+                    source = CleanupSource.Category,
+                    category = category,
                 )
             }
             composable(Routes.DUPLICATES) {
@@ -256,6 +289,22 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     onBack = { navController.popBackStack() },
                     onReview = { navController.navigate(Routes.REVIEW) },
                     onAllowAccess = { navController.navigate(Routes.PERMISSION) },
+                )
+            }
+            composable(Routes.APPS) {
+                AppsScreen(
+                    viewModel = appsViewModel,
+                    onOpenApp = { pkg -> navController.navigate(Routes.appDetail(pkg)) },
+                )
+            }
+            composable(
+                Routes.APP_DETAIL_PATTERN,
+                arguments = listOf(navArgument(Routes.APP_DETAIL_ARG) { type = NavType.StringType }),
+            ) { entry ->
+                AppDetailScreen(
+                    viewModel = appsViewModel,
+                    packageName = entry.arguments?.getString(Routes.APP_DETAIL_ARG).orEmpty(),
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable(Routes.REVIEW) {
@@ -278,7 +327,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     },
                 )
             }
-            screens.filter { it.route != Routes.HOME && it.route != Routes.SCREENSHOTS && it.route != Routes.DUPLICATES }.forEach { screen ->
+            screens.filter { it.route != Routes.HOME && it.route != Routes.SCREENSHOTS && it.route != Routes.DUPLICATES && it.route != Routes.FOLDER_SCAN }.forEach { screen ->
                 composable(screen.route) {
                     PlaceholderScreen(
                         title = screen.title,

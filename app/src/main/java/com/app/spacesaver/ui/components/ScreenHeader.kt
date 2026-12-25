@@ -1,6 +1,7 @@
 package com.app.spacesaver.ui.components
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -17,9 +18,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.app.spacesaver.R
 
-/** Back arrow and title for screens that are not bottom-bar tabs. */
+/** Back arrow and title for screens that are not bottom-bar tabs. [actions] are icon buttons at the right end. */
 @Composable
-fun ScreenHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun ScreenHeader(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     Row(
         modifier
             .fillMaxWidth()
@@ -29,6 +35,7 @@ fun ScreenHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifie
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
         }
-        Text(title, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.titleLarge)
+        Text(title, Modifier.padding(start = 4.dp).weight(1f), style = MaterialTheme.typography.titleLarge)
+        actions()
     }
 }

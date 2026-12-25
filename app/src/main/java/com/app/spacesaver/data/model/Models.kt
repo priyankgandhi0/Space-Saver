@@ -37,7 +37,22 @@ data class MediaItem(
     val type: MediaType,
     /** Set for documents found in a folder the user picked; their [id] is a hash of this address. */
     val sourceUri: Uri? = null,
+    /** Only set for files from picked folders, whose [type] is always Other. Used to tell photos from documents. */
+    val mimeType: String = "",
 ) {
+    /**
+     * What kind of file this is for the type filter. Differs from [type] only for files from picked folders,
+     * which are all [MediaType.Other] because they are deleted differently from MediaStore items.
+     */
+    val category: MediaType
+        get() = when {
+            sourceUri == null -> type
+            mimeType.startsWith("image/") -> MediaType.Image
+            mimeType.startsWith("video/") -> MediaType.Video
+            mimeType.startsWith("audio/") -> MediaType.Audio
+            else -> MediaType.Other
+        }
+
     /** Built on demand, so plain JVM tests can create items without Android classes. */
     val uri: Uri get() = sourceUri ?: ContentUris.withAppendedId(type.collectionUri, id)
 }

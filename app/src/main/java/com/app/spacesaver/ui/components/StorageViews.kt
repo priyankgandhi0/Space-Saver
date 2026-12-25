@@ -4,6 +4,11 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -96,7 +101,14 @@ fun StorageRing(
     }
 }
 
-data class CategorySegment(val label: String, val sizeText: String, val bytes: Long, val color: Color)
+/** [onClick] opens the category's detail screen; null for entries that have none (Apps, Other). */
+data class CategorySegment(
+    val label: String,
+    val sizeText: String,
+    val bytes: Long,
+    val color: Color,
+    val onClick: (() -> Unit)? = null,
+)
 
 /** Segmented bar plus legend. Every colour is paired with a text label. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -125,13 +137,26 @@ fun CategoryBar(segments: List<CategorySegment>, modifier: Modifier = Modifier) 
             verticalArrangement = Arrangement.spacedBy(Dimens.Sm),
         ) {
             segments.forEach { s ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .then(if (s.onClick != null) Modifier.clickable(onClick = s.onClick) else Modifier)
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(s.color))
                     Text(
                         "  ${s.label} · ${s.sizeText}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (s.onClick != null) {
+                        Icon(
+                            Icons.Rounded.ChevronRight, null,
+                            Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

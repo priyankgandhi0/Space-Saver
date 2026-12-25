@@ -16,8 +16,12 @@ object Routes {
     const val PERMISSION = "permission"
     const val HOME = "home"
     const val CATEGORY_DETAIL = "category_detail"
+    const val CATEGORY_ARG = "type"
+    const val CATEGORY_DETAIL_PATTERN = "$CATEGORY_DETAIL/{$CATEGORY_ARG}"
+
+    /** [type] is one of "photos", "videos", "audio", "documents". */
+    fun categoryDetail(type: String) = "$CATEGORY_DETAIL/$type"
     const val CLEAN = "clean"
-    const val SCANNING = "scanning"
     const val LARGE_FILES = "large_files"
     const val DUPLICATES = "duplicates"
     const val SCREENSHOTS = "screenshots"
@@ -26,6 +30,10 @@ object Routes {
     const val RESULT = "result"
     const val APPS = "apps"
     const val APP_DETAIL = "app_detail"
+    const val APP_DETAIL_ARG = "packageName"
+    const val APP_DETAIL_PATTERN = "$APP_DETAIL/{$APP_DETAIL_ARG}"
+
+    fun appDetail(packageName: String) = "$APP_DETAIL/${android.net.Uri.encode(packageName)}"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
     const val LEGAL = "legal"

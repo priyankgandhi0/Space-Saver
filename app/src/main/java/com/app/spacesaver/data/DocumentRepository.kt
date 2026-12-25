@@ -59,11 +59,21 @@ class DocumentRepository(
     }
 
     /** Non-media files of at least [minBytes] in the picked folders, biggest first. */
-    suspend fun largeItems(minBytes: Long, limit: Int = 500): List<MediaItem> = withContext(io) {
+    suspend fun largeItems(minBytes: Long, limit: Int = 500, showHidden: Boolean = false): List<MediaItem> = withContext(io) {
         val found = mutableListOf<MediaItem>()
         folders().forEach { tree ->
             val rootId = DocumentsContract.getTreeDocumentId(tree)
-            walk(tree, rootId, rootId.substringAfterLast(':').substringAfterLast('/'), minBytes, found)
+            walk(tree, rootId, rootId.substringAfterLast(':').substringAfterLast('/'), minBytes, found, showHidden = showHidden)
+        }
+        found.distinctBy { it.id }.sortedByDescending { it.sizeBytes }.take(limit)
+    }
+
+    /** Every file (any type, media included) in the picked folders, biggest first. For the Folder scan screen. */
+    suspend fun allFiles(limit: Int = 1000, showHidden: Boolean = false): List<MediaItem> = withContext(io) {
+        val found = mutableListOf<MediaItem>()
+        folders().forEach { tree ->
+            val rootId = DocumentsContract.getTreeDocumentId(tree)
+            walk(tree, rootId, rootId.substringAfterLast(':').substringAfterLast('/'), 1L, found, includeMedia = true, showHidden = showHidden)
         }
         found.distinctBy { it.id }.sortedByDescending { it.sizeBytes }.take(limit)
     }
@@ -79,7 +89,7 @@ class DocumentRepository(
         found.distinctBy { it.id }.sumOf { it.sizeBytes }
     }
 
-    private suspend fun walk(tree: Uri, parentId: String, folderName: String, minBytes: Long, out: MutableList<MediaItem>) {
+    private suspend fun walk(tree: Uri, parentId: String, folderName: String, minBytes: Long, out: MutableList<MediaItem>, includeMedia: Boolean = false, showHidden: Boolean = false) {
         currentCoroutineContext().ensureActive()
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
         val projection = arrayOf(
@@ -99,8 +109,10 @@ class DocumentRepository(
                 val mime = c.getString(3).orEmpty()
                 val modifiedMs = if (c.isNull(4)) 0L else c.getLong(4)
                 when {
+                    // Hidden names (e.g. DCIM/.globalTrash, a gallery's recycle bin) are skipped unless asked for.
+                    !showHidden && name.startsWith(".") -> Unit
                     mime == DocumentsContract.Document.MIME_TYPE_DIR -> subfolders += docId to name
-                    isMedia(mime) || size < minBytes -> Unit
+                    (!includeMedia && isMedia(mime)) || size < minBytes -> Unit
                     else -> {
                         val uri = DocumentsContract.buildDocumentUriUsingTree(tree, docId)
                         out += MediaItem(
@@ -111,12 +123,13 @@ class DocumentRepository(
                             sizeBytes = size,
                             type = MediaType.Other,
                             sourceUri = uri,
+                            mimeType = mime,
                         )
                     }
                 }
             }
         }
-        subfolders.forEach { (id, name) -> walk(tree, id, name, minBytes, out) }
+        subfolders.forEach { (id, name) -> walk(tree, id, name, minBytes, out, includeMedia, showHidden) }
     }
 
     private fun isMedia(mime: String) =

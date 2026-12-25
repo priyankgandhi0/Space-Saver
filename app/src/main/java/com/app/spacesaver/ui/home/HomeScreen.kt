@@ -57,6 +57,7 @@ import com.app.spacesaver.ui.components.AppCard
 import com.app.spacesaver.ui.components.CategoryBar
 import com.app.spacesaver.ui.components.CategorySegment
 import com.app.spacesaver.ui.components.CleanupCard
+import com.app.spacesaver.ui.components.PartialAccessBanner
 import com.app.spacesaver.ui.components.PermissionCard
 import com.app.spacesaver.ui.components.StateView
 import com.app.spacesaver.ui.components.StorageRing
@@ -182,12 +183,12 @@ fun HomeContent(data: HomeData, onNavigate: (String) -> Unit, modifier: Modifier
                             add(CategorySegment(stringResource(R.string.category_apps), size(it), it, extra.chartApps))
                         }
                         data.media?.let { m ->
-                            add(CategorySegment(stringResource(R.string.category_videos), size(m.videosBytes), m.videosBytes, extra.chartVideos))
-                            add(CategorySegment(stringResource(R.string.category_photos), size(m.photosBytes), m.photosBytes, extra.chartPhotos))
-                            add(CategorySegment(stringResource(R.string.category_audio), size(m.audioBytes), m.audioBytes, extra.chartAudio))
+                            add(CategorySegment(stringResource(R.string.category_videos), size(m.videosBytes), m.videosBytes, extra.chartVideos) { onNavigate(Routes.categoryDetail("videos")) })
+                            add(CategorySegment(stringResource(R.string.category_photos), size(m.photosBytes), m.photosBytes, extra.chartPhotos) { onNavigate(Routes.categoryDetail("photos")) })
+                            add(CategorySegment(stringResource(R.string.category_audio), size(m.audioBytes), m.audioBytes, extra.chartAudio) { onNavigate(Routes.categoryDetail("audio")) })
                         }
                         data.documentsBytes?.let {
-                            add(CategorySegment(stringResource(R.string.category_documents), size(it), it, extra.chartDocuments))
+                            add(CategorySegment(stringResource(R.string.category_documents), size(it), it, extra.chartDocuments) { onNavigate(Routes.categoryDetail("documents")) })
                         }
                         // "Other" only means something once other categories are measured.
                         val otherLabel = when {
@@ -198,14 +199,9 @@ fun HomeContent(data: HomeData, onNavigate: (String) -> Unit, modifier: Modifier
                         add(CategorySegment(stringResource(otherLabel), size(data.otherBytes), data.otherBytes, extra.chartOther))
                     }.filter { it.bytes > 0L } // No empty "0 B" entries.
                     CategoryBar(segments)
-                    if (data.mediaAccess == MediaAccess.Partial) {
-                        Text(
-                            stringResource(R.string.home_partial_access_note),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = Dimens.Md),
-                        )
-                    }
+                    // Checks photos and videos itself. Not gated on the overall level above, which reads Full
+                    // as soon as audio alone is fully allowed, even when photos are partial.
+                    PartialAccessBanner(Modifier.padding(top = Dimens.Md))
                 }
             }
 

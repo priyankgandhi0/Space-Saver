@@ -33,16 +33,16 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /** Which list the shared clean-up flow is showing. */
-enum class CleanupSource { LargeFiles, Screenshots, Duplicates }
+enum class CleanupSource { LargeFiles, Screenshots, Duplicates, FolderScan, Category }
 
 /** A folder the user picked for documents. */
 data class PickedFolder(val uri: android.net.Uri, val name: String)
 
-sealed interface LargeFilesState {
-    data object Loading : LargeFilesState
-    data object NoAccess : LargeFilesState
-    data object Error : LargeFilesState
-    data class Ready(val items: List<MediaItem>) : LargeFilesState
+sealed interface FileListState {
+    data object Loading : FileListState
+    data object NoAccess : FileListState
+    data object Error : FileListState
+    data class Ready(val items: List<MediaItem>) : FileListState
 }
 
 /**
@@ -55,8 +55,8 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
     private val documents = DocumentRepository(app)
     private val access = AccessChecker(app)
 
-    private val _state = MutableStateFlow<LargeFilesState>(LargeFilesState.Loading)
-    val state: StateFlow<LargeFilesState> = _state.asStateFlow()
+    private val _state = MutableStateFlow<FileListState>(FileListState.Loading)
+    val state: StateFlow<FileListState> = _state.asStateFlow()
 
     private val _selection = MutableStateFlow(Selection())
     val selection: StateFlow<Selection> = _selection.asStateFlow()
@@ -68,6 +68,16 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
     /** Folders the user picked for documents and other files. Refreshed on every [load]. */
     private val _folders = MutableStateFlow(documents.folders().map { PickedFolder(it, documents.folderName(it)) })
     val folders: StateFlow<List<PickedFolder>> = _folders.asStateFlow()
+
+    /** Off by default: names starting with a dot (e.g. a gallery's `.globalTrash`) are left out of folder scans. */
+    private val _showHidden = MutableStateFlow(false)
+    val showHidden: StateFlow<Boolean> = _showHidden.asStateFlow()
+
+    fun setShowHidden(show: Boolean) {
+        if (_showHidden.value == show) return
+        _showHidden.value = show
+        load()
+    }
 
     /** Stops scanning a folder. Files in it are not touched; any ticks on them are dropped by the reload. */
     fun removeFolder(folder: PickedFolder) {
@@ -116,12 +126,18 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
     private val _source = MutableStateFlow(CleanupSource.LargeFiles)
     val source: StateFlow<CleanupSource> = _source.asStateFlow()
 
-    /** Switches the list (clearing the old one and any ticks) when [source] changes, then loads it. */
-    fun open(source: CleanupSource) {
-        if (_source.value != source) {
+    /** Which kind of file the Category source lists. Only read when the source is [CleanupSource.Category]. */
+    private val _category = MutableStateFlow(MediaType.Image)
+    val category: StateFlow<MediaType> = _category.asStateFlow()
+
+    /** Switches the list (clearing the old one and any ticks) when [source] or [category] changes, then loads it. */
+    fun open(source: CleanupSource, category: MediaType = _category.value) {
+        val categoryChanged = source == CleanupSource.Category && _category.value != category
+        if (_source.value != source || categoryChanged) {
             loadJob?.cancel()
             _source.value = source
-            _state.value = LargeFilesState.Loading
+            _category.value = category
+            _state.value = FileListState.Loading
             _selection.value = Selection()
             _filter.value = null
             _groups.value = emptyList()
@@ -143,10 +159,10 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
                 _folders.value = folders.map { PickedFolder(it, documents.folderName(it)) }
                 if (_source.value == CleanupSource.Duplicates) {
                     if (readable.isEmpty()) {
-                        _state.value = LargeFilesState.NoAccess
+                        _state.value = FileListState.NoAccess
                         return@launch
                     }
-                    if (_state.value !is LargeFilesState.Ready) _state.value = LargeFilesState.Loading
+                    if (_state.value !is FileListState.Ready) _state.value = FileListState.Loading
                     _scanProgress.value = 0 to 0
                     try {
                         val found = findDuplicates(
@@ -165,39 +181,69 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
                         // Whatever happened, at least one copy of every group stays unticked.
                         _selection.value = kept.keepingOneCopy(found)
                         _groups.value = found
-                        _state.value = LargeFilesState.Ready(flat)
+                        _state.value = FileListState.Ready(flat)
                     } finally {
                         _scanProgress.value = null
                     }
                     return@launch
                 }
+                if (_source.value == CleanupSource.Category) {
+                    val type = _category.value
+                    val items = if (type == MediaType.Other) {
+                        // Documents come only from folders the user picked.
+                        documents.largeItems(1L, limit = 1000, showHidden = _showHidden.value)
+                    } else {
+                        if (type !in readable) {
+                            _state.value = FileListState.NoAccess
+                            return@launch
+                        }
+                        media.largeItems(setOf(type), 1L, limit = 1000)
+                    }
+                    val present = items.map { it.key }.toSet()
+                    _selection.value = Selection(_selection.value.keys.filterTo(mutableSetOf()) { it in present })
+                    _state.value = FileListState.Ready(items)
+                    return@launch
+                }
+                if (_source.value == CleanupSource.FolderScan) {
+                    val files = documents.allFiles(showHidden = _showHidden.value)
+                    val present = files.map { it.key }.toSet()
+                    _selection.value = Selection(_selection.value.keys.filterTo(mutableSetOf()) { it in present })
+                    _state.value = FileListState.Ready(files)
+                    return@launch
+                }
                 if (_source.value == CleanupSource.Screenshots) {
                     if (MediaType.Image !in readable) {
-                        _state.value = LargeFilesState.NoAccess
+                        _state.value = FileListState.NoAccess
                         return@launch
                     }
                     val shots = media.screenshots()
                     val present = shots.map { it.key }.toSet()
                     _selection.value = Selection(_selection.value.keys.filterTo(mutableSetOf()) { it in present })
-                    _state.value = LargeFilesState.Ready(shots)
+                    _state.value = FileListState.Ready(shots)
                     return@launch
                 }
                 if (readable.isEmpty() && folders.isEmpty()) {
-                    _state.value = LargeFilesState.NoAccess
+                    _state.value = FileListState.NoAccess
                     return@launch
                 }
                 val mediaItems = if (readable.isEmpty()) emptyList() else media.largeItems(readable, LARGE_FILE_MIN_BYTES)
-                val items = (mediaItems + documents.largeItems(LARGE_FILE_MIN_BYTES)).sortedByDescending { it.sizeBytes }
+                val items = (mediaItems + documents.largeItems(LARGE_FILE_MIN_BYTES, showHidden = _showHidden.value)).sortedByDescending { it.sizeBytes }
                 // Drop ticks for files that are gone, so the bar never counts something that no longer exists.
                 val present = items.map { it.key }.toSet()
                 _selection.value = Selection(_selection.value.keys.filterTo(mutableSetOf()) { it in present })
-                _state.value = LargeFilesState.Ready(items)
+                _state.value = FileListState.Ready(items)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (_state.value !is LargeFilesState.Ready) _state.value = LargeFilesState.Error
+                if (_state.value !is FileListState.Ready) _state.value = FileListState.Error
             }
         }
+    }
+
+    /** Stops a running scan (duplicates). Nothing was changed by it, so there is nothing to undo. */
+    fun cancelScan() {
+        loadJob?.cancel()
+        _scanProgress.value = null
     }
 
     fun setFilter(type: MediaType?) {
@@ -215,13 +261,13 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Ticks the extra copies of every group and leaves one copy of each unticked. */
-    fun selectExtras() {
-        _selection.value = _selection.value.with(_groups.value.allExtras().map { it.key }).keepingOneCopy(_groups.value)
+    fun selectExtras(shown: List<DuplicateGroup> = _groups.value) {
+        _selection.value = _selection.value.with(shown.allExtras().map { it.key }).keepingOneCopy(_groups.value)
     }
 
     /** Unticks everything in the duplicate groups. */
-    fun clearDuplicates() {
-        _selection.value = _selection.value.without(_groups.value.flatMap { g -> g.items.map { it.key } })
+    fun clearDuplicates(shown: List<DuplicateGroup> = _groups.value) {
+        _selection.value = _selection.value.without(shown.flatMap { g -> g.items.map { it.key } })
     }
 
     fun selectAll(items: List<MediaItem>) {
@@ -235,7 +281,7 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Selected items, in list order. */
     fun selectedItems(): List<MediaItem> =
-        (_state.value as? LargeFilesState.Ready)?.items.orEmpty()
+        (_state.value as? FileListState.Ready)?.items.orEmpty()
             // Last line of defence for duplicates: even if the ticks were wrong, one copy of every group is kept.
             .let { _selection.value.keepingOneCopy(_groups.value).pick(it) }
 
@@ -345,8 +391,8 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 val outcome = reconcile(requested, stillPresent, usedTrash)
                 val gone = outcome.removed.map { it.key }.toSet()
-                (_state.value as? LargeFilesState.Ready)?.let { ready ->
-                    _state.value = LargeFilesState.Ready(ready.items.filterNot { it.key in gone })
+                (_state.value as? FileListState.Ready)?.let { ready ->
+                    _state.value = FileListState.Ready(ready.items.filterNot { it.key in gone })
                 }
                 _selection.value = _selection.value.without(gone)
                 _result.value = outcome

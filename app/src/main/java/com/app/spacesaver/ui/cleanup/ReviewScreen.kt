@@ -63,7 +63,7 @@ fun ReviewScreen(
     val cancelled by viewModel.cancelled.collectAsStateWithLifecycle()
     var askConfirm by rememberSaveable { mutableStateOf(false) }
 
-    val items = (state as? LargeFilesState.Ready)?.items.orEmpty()
+    val items = (state as? FileListState.Ready)?.items.orEmpty()
     val selected = selection.pick(items)
     val count = selected.size
     val bytes = selected.totalBytes()

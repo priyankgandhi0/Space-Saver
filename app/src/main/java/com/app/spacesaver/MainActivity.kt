@@ -15,6 +15,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import com.app.spacesaver.ads.AdsManager
 import com.app.spacesaver.data.AppPreferences
 import com.app.spacesaver.data.ThemeMode
 import com.app.spacesaver.navigation.AppNavHost
@@ -24,10 +25,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        AdsManager.start(this)
         setContent {
-            // Ignore the system font size setting so text never scales with the device.
+            // Follow the system font size, capped at 130% so layouts keep fitting.
             val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1f)) {
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = density.fontScale.coerceAtMost(1.3f))) {
                 val prefs = remember { AppPreferences(applicationContext) }
                 val mode by prefs.themeMode.collectAsState(initial = ThemeMode.System)
                 val dark = when (mode) {

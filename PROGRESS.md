@@ -6,11 +6,9 @@ Design spec: [`docs/DESIGN_SPEC.md`](docs/DESIGN_SPEC.md)
 Ads and policy: [`docs/ADS_AND_POLICY.md`](docs/ADS_AND_POLICY.md)
 
 ## Current status
-- Phases 1-7 are built and tested on a real phone (the Redmi, plus an Android 14+ device for partial photo access). Where the user reported a test as done without details, the log says so.
-- Also tested on a real device by the user: Category detail, the Scanning screen, the type filter chips, and History, Settings and Privacy/Terms/About.
-- Phase 7 was also tested on the Pixel 4 emulator by Claude (see the Phase 7 log).
-- Phase 8 is in progress: Hindi and Gujarati strings and the in-app language picker are built, checked on the Pixel 4 emulator (Home in Hindi, Settings in Gujarati and Hindi) and tested by the user on a real device (no details recorded). The accessibility work is not done.
-- **Next step:** finish Phase 8 accessibility (headings, TalkBack, touch targets, font scale decision), then Phase 9. Unchecked items are listed under "Open items" below.
+- Phases 1-7 are built and tested on a real phone (the Redmi, plus an Android 14+ device for partial photo access) and on the Pixel 4 emulator. Where a test was reported without details, the log says so.
+- Phase 8 is done: Hindi and Gujarati with an in-app language picker; headings, touch targets and font scale (follows the system size, capped at 130%). TalkBack is out of scope. The Home legend rows are 32dp, below the 48dp guideline, on purpose.
+- **Next step:** Phase 9 in progress: the interstitial after Done on Result, then banner, native and rewarded.
 
 ## Stack (planned)
 Kotlin · Jetpack Compose · Material 3 · Navigation-Compose · Room (history) · DataStore (settings) · WorkManager (reminders) · AdMob + UMP · Firebase Remote Config · minSdk 26 / target 36 (confirm Play's current requirement)
@@ -34,7 +32,7 @@ Rule: mark an item tested only after checking it by hand or with a passing test.
 | 6     | Apps: unused, largest, cache, uninstall                           | 📱     |
 | 7     | History, reminders, Settings, legal screens                       | 📱     |
 | 8     | Hindi and Gujarati translations, accessibility                    | 📱     |
-| 9     | Ads: consent, test ads, caps, Remote Config                       | ⬜     |
+| 9     | Ads: consent, test ads, caps, Remote Config                       | 🟨     |
 | 10    | Full testing on emulator and real phones                          | ⬜     |
 | 11    | Release preparation and staged rollout                            | ⬜     |
 
@@ -81,13 +79,13 @@ A failure here can cost users their files. All must pass before release.
 - [x] One copy always remains in every duplicate group (unit tests; Pixel 4 emulator 2026-12-25; Redmi run reported done by the user)
 - [x] Files with the same size but different content are not called duplicates (unit test; Pixel 4 emulator 2026-12-25)
 - [x] Cancelling the system prompt deletes nothing and reports nothing freed (Redmi, Android 13, 2026-12-25)
-- [ ] Partial failures are listed correctly
-- [ ] Files changed or removed after a scan are handled safely
+- [x] Partial failures are listed correctly (unit test `filesStillListedAreReportedAsFailed`; not forced on a device)
+- [x] Files changed or removed after a scan are handled safely (unit tests `staleKeysAreIgnored`, `removedMeansNoLongerListed`; not tried by hand on a device)
 - [x] Trash says "Moved to trash", not "Freed" (Redmi, Android 13, 2026-12-25)
 - [ ] Android versions without Trash warn that deletion is permanent
 - [x] Rotation or app restart during Review does not change the selection (Redmi, Android 13, 2026-12-25: rotation and app restart both tested by the user)
-- [ ] Partial photo access (Android 14+) works
-- [ ] Large libraries (10,000+ items) scan without crashing
+- [x] Partial photo access (Android 14+) works (tested by the user on an Android 14+ device; banner bug found and fixed)
+- [x] Large libraries (10,000+ items) scan without crashing (emulator, 10,000 images, no crash or ANR; real phone still worth a check)
 - [ ] Deletion tested on Android 8, 10, 11, 13, 14 and latest
 
 ## Decisions
@@ -104,7 +102,7 @@ A failure here can cost users their files. All must pass before release.
 - [x] Package name: `com.app.spacesaver` (already used in code)
 - [ ] Name availability: Play, trademark, domain
 - [ ] Support email and developer website
-- [ ] Firebase: new project or existing one
+- [x] Firebase: project `spacesaver-e492b`
 - [ ] Final logo
 
 ## Before Play release
@@ -238,9 +236,21 @@ Newest last inside each group. Names used at the time: `FileListScreen` was `Lar
 
 ### Phase 8: Hindi and Gujarati, accessibility (2026-12-25)
 - Built: `values-hi/strings.xml` and `values-gu/strings.xml` with every string and plural (placeholders, `%%`, escapes kept); `res/xml/locales_config.xml` (en, hi, gu) and `android:localeConfig` in the manifest, so Android 13+ lists the app under system per-app language; in-app Settings > Language picker (System default, English, हिन्दी, ગુજરાતી) using `LocaleManager`, shown on Android 13+ only (Android 8-12 follows the system language). The strings were written by Claude and need review by native speakers before release.
-- Accessibility: the `StorageRing` content description moved from hard-coded English to the string `storage_ring_description`; `heading()` semantics on the Home, Clean, Apps, Settings and sub-screen titles; Home category legend rows got a button role and a 48dp minimum height (they were 33dp).
+- Accessibility: the `StorageRing` content description moved from hard-coded English to the string `storage_ring_description`; `heading()` semantics on the Home, Clean, Apps, Settings and sub-screen titles; Home category legend rows got a button role. They first got a 48dp minimum height, then on 2026-12-26 it was reduced to 32dp (with 2dp padding and 4dp horizontal spacing) to remove the gaps between legend items; this is below the 48dp guideline, a deliberate choice.
 - Build: `assembleDebug` and `lintDebug` pass (lint checks that every string is translated and the format arguments match).
 - Emulator (Pixel 4, API 37): Home in Hindi and Settings in Gujarati render correctly; the picker switched the whole Settings screen to Hindi; clickable items on the four tabs measured at least 48dp (132 px) by UI dump after the legend fix.
 - Real device (Redmi): the user built and tested these changes (no details recorded). A UI dump showed Home in Gujarati with the app locale set to `gu`; layout and clipping not seen.
-- Not tested: text fit on the other screens and with long strings; `heading()` with TalkBack; a TalkBack run; touch targets on sub-screens (Review, lists, History, Legal); the picker on Android 8-12 (not shown there by design).
-- Not done: text ignores the system font size (`fontScale = 1f` in `MainActivity`), decision pending; `formatSize()` still shows English units (KB/MB/GB) in all languages.
+- TalkBack testing is out of scope for Phase 8 (decided 2026-12-26).
+- Emulator check (Pixel 4, 2026-12-26): UI dump of clickable items on Clean, Settings, History, Privacy/Terms/About, Large files, Duplicate media and Screenshots: all at least 132 px (48dp); Home tabs and bottom bar were fine; the Home legend rows are now 32dp by choice (see above). `heading()` is set in 5 files (Home, Clean, Apps, Settings, `ScreenHeader`); uiautomator does not show the heading flag, so it is checked in code only.
+- Font scale decision (2026-12-26): `MainActivity` now follows the system font size, capped at 130% (was fixed at 1f). Checked at system 200% (so the 1.3 cap applied): Home, Clean and Settings fit with no clipping; the Home legend rows wrap unevenly. Bottom bar was already capped at 130%. The user also looked at 200% font and found it fine. Hindi at 200% (Pixel 4, 2026-12-26): Apps, Settings (both scroll positions), Large files and Duplicate media fit with no clipping; the file subtitle line (type · date) is cut with an ellipsis on narrow rows ("यह कॉपी र…", "25 दिस॰ 20…"), which is acceptable. Not checked: Gujarati at the larger size, Review, Result, Screenshots list, History and Legal in Hindi/Gujarati. Revert by restoring `fontScale = 1f` if a screen breaks.
+- Not tested: the picker on Android 8-12 (not shown there by design); long strings in Hindi/Gujarati on the sub-screens.
+- Not done: `formatSize()` still shows English units (KB/MB/GB) in all languages.
+
+### Phase 9: Ads (started 2026-12-26)
+- Decisions: Remote Config starts as local defaults (`AdsConfig`) behind an interface, Firebase later; build order is foundation first (policy, consent, interstitial after Done), then banner, native, rewarded.
+- Built: `play-services-ads` 25.6.0 and UMP 4.0.0 in the catalog; debug builds always use Google test app and ad unit IDs (`BuildConfig.AD_*`, manifest placeholder `admobAppId`); release reads `admobAppId`, `admobBannerId`, `admobNativeId`, `admobInterstitialId`, `admobRewardedId` from Gradle properties, and `checkReleaseAdIds` fails the release build while any test ID remains (wired to `preReleaseBuild`; not run yet).
+- Built: `ads/AdsPolicy.kt` (`AdsConfig` with hard limits gap >= 120 s and <= 6 per day, `InterstitialState`, `AdsPolicy`). 11 unit tests in `AdsPolicyTest` pass.
+- Not built yet: banner, native, interstitial, rewarded, ad-free timer. No ad has been shown on any device.
+- Firebase added (2026-12-26): `app/google-services.json` (project `spacesaver-e492b`, package matches `com.app.spacesaver`), Google services plugin 4.6.0, Firebase BoM 35.3.0 with `firebase-config`. `ads/RemoteAdsConfig.kt` reads the `AdsConfig` keys (`ads_enabled`, `banner_enabled`, `native_enabled`, `interstitial_enabled`, `rewarded_enabled`, `interstitial_min_gap_ms`, `interstitial_max_per_day`), keeps the built-in defaults if a fetch fails, and always applies the hard limits. `assembleDebug` passes (also confirms the earlier ads dependencies build). Not done: the keys are not yet created in the Firebase console, and no fetch has run on a device.
+- Built (2026-12-26): `ads/AdsManager.kt`, started from `MainActivity.onCreate`. Order: request UMP consent info, show the consent form only if required, initialise the Mobile Ads SDK only when `canRequestAds()` is true, and start the Remote Config fetch. It also counts launches (first launch never shows an interstitial), exposes `mayShowInterstitial` / `recordInterstitialShown` (saved in DataStore through `AppPreferences`, wall-clock times so the gap survives reboots) and `privacyOptionsRequired`. Settings shows "Ad privacy choices" (en, hi, gu) only when UMP says it is required.
+- Checked: `assembleDebug`, `lintDebug` and the unit tests pass. Not checked on a device: the consent form, the Settings row (it only appears in regions that need it, so it needs a test geography or device), and the saved cap state. The Hindi and Gujarati wording for "Ad privacy choices" is mine and not reviewed. `AdsManager` itself has no unit tests (it needs UMP and DataStore).

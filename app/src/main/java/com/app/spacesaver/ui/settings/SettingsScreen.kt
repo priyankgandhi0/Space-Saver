@@ -48,6 +48,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.app.spacesaver.R
 import com.app.spacesaver.data.AppPreferences
 import com.app.spacesaver.data.ThemeMode
+import android.app.Activity
+import com.app.spacesaver.ads.AdsManager
 import com.app.spacesaver.reminder.StorageReminder
 import com.app.spacesaver.ui.components.AppCard
 import com.app.spacesaver.ui.theme.Dimens
@@ -178,6 +180,11 @@ fun SettingsScreen(
         SectionLabel(R.string.settings_section_more)
         LinkRow(R.string.settings_history, onOpenHistory)
         LinkRow(R.string.settings_legal, onOpenLegal)
+        // Required by Google's consent rules; shown only where the consent form says so.
+        val privacyRequired by AdsManager.privacyOptionsRequired.collectAsStateWithLifecycle()
+        if (privacyRequired) {
+            LinkRow(R.string.settings_ad_privacy) { (context as? Activity)?.let(AdsManager::showPrivacyOptions) }
+        }
     }
 }
 

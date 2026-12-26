@@ -5,6 +5,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import com.app.spacesaver.ads.InterstitialState
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -41,7 +44,43 @@ class AppPreferences(context: Context) {
         store.edit { it[REMINDER_ENABLED] = enabled }
     }
 
+    /** Counts app launches (one per process). Ads stay off in the first one. */
+    suspend fun incrementSessionCount(): Int {
+        var count = 0
+        store.edit { count = (it[SESSION_COUNT] ?: 0) + 1; it[SESSION_COUNT] = count }
+        return count
+    }
+
+    suspend fun interstitialState(): InterstitialState = store.data.map {
+        InterstitialState(
+            lastShownMs = it[AD_LAST_SHOWN] ?: 0L,
+            dayKey = it[AD_DAY_KEY] ?: -1L,
+            shownToday = it[AD_SHOWN_TODAY] ?: 0,
+            sessionCount = it[SESSION_COUNT] ?: 0,
+        )
+    }.first()
+
+    suspend fun saveInterstitialState(s: InterstitialState) {
+        store.edit {
+            it[AD_LAST_SHOWN] = s.lastShownMs
+            it[AD_DAY_KEY] = s.dayKey
+            it[AD_SHOWN_TODAY] = s.shownToday
+        }
+    }
+
+    /** Time until which the user has earned ad-free time from a rewarded ad. */
+    val adFreeUntilMs: Flow<Long> = store.data.map { it[AD_FREE_UNTIL] ?: 0L }
+
+    suspend fun setAdFreeUntil(ms: Long) {
+        store.edit { it[AD_FREE_UNTIL] = ms }
+    }
+
     private companion object {
+        val SESSION_COUNT = intPreferencesKey("session_count")
+        val AD_LAST_SHOWN = longPreferencesKey("ad_last_shown")
+        val AD_DAY_KEY = longPreferencesKey("ad_day_key")
+        val AD_SHOWN_TODAY = intPreferencesKey("ad_shown_today")
+        val AD_FREE_UNTIL = longPreferencesKey("ad_free_until")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")

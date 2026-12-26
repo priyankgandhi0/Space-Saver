@@ -1,5 +1,7 @@
 package com.app.spacesaver.ui.cleanup
 
+import com.app.spacesaver.ads.BannerAd
+
 import com.app.spacesaver.ui.components.formatSize
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -279,6 +281,8 @@ fun FileListScreen(
                     LazyColumn(Modifier.weight(1f)) {
                         item(key = "header") {
                             Column {
+                                // Category detail only, at the very top, away from checkboxes and Review.
+                                if (isCategory) BannerAd(Modifier.padding(horizontal = Dimens.ScreenGutter))
                                 folderBlock()
 
                     Text(

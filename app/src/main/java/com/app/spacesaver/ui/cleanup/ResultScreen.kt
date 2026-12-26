@@ -58,7 +58,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
 import com.app.spacesaver.R
+import com.app.spacesaver.ads.AdsManager
+import com.app.spacesaver.ads.NativeAdCard
 import com.app.spacesaver.data.model.CleanupResult
 import com.app.spacesaver.data.model.totalBytes
 import com.app.spacesaver.ui.components.PrimaryButton
@@ -79,6 +83,11 @@ fun ResultScreen(viewModel: CleanupViewModel, onDone: () -> Unit, modifier: Modi
         val before = controls?.isAppearanceLightStatusBars
         controls?.isAppearanceLightStatusBars = false
         onDispose { if (before != null) controls.isAppearanceLightStatusBars = before }
+    }
+    // Load the interstitial now so it is ready when the user taps Done. Only after a real cleanup.
+    val context = LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(result?.removed?.isNotEmpty()) {
+        if (result?.removed?.isNotEmpty() == true) AdsManager.preloadInterstitial(context)
     }
     ResultContent(result, onDone, modifier)
 }
@@ -255,6 +264,8 @@ private fun SuccessContent(
                 )
             }
             failedText?.let { Text(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
+            // Below the real result and above Done, portrait only so the hero keeps its room.
+            if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT) NativeAdCard()
             PrimaryButton(stringResource(R.string.action_done), onDone)
         }
     }

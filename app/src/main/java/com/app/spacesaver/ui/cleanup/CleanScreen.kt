@@ -1,5 +1,7 @@
 package com.app.spacesaver.ui.cleanup
 
+import com.app.spacesaver.ads.NativeAdCard
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,6 +69,7 @@ fun CleanScreen(onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
             Icons.Rounded.FolderOpen, stringResource(R.string.card_folder_scan),
             stringResource(R.string.card_folder_scan_hint), { onNavigate(Routes.FOLDER_SCAN) },
         )
+        NativeAdCard()
         Spacer(Modifier.height(Dimens.Lg))
     }
 }

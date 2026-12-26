@@ -45,6 +45,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.app.spacesaver.ads.AdsManager
 import com.app.spacesaver.data.AppPreferences
 import com.app.spacesaver.data.model.MediaType
 import com.app.spacesaver.data.permissions.AccessChecker
@@ -324,8 +325,14 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     viewModel = cleanup,
                     onDone = {
                         val items = cleanup.undoItems()
-                        navController.popBackStack(Routes.HOME, inclusive = false)
-                        offerUndo(items)
+                        val leave = {
+                            navController.popBackStack(Routes.HOME, inclusive = false)
+                            offerUndo(items)
+                        }
+                        // An interstitial may play after Done, only for a completed cleanup; then we leave.
+                        val activity = context as? Activity
+                        val cleaned = cleanup.result.value?.removed?.isNotEmpty() == true
+                        if (activity != null && cleaned) AdsManager.showInterstitialThen(activity, leave) else leave()
                     },
                 )
             }

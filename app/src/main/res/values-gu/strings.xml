@@ -242,6 +242,9 @@
     <string name="settings_history">સફાઈનો ઇતિહાસ</string>
     <string name="settings_legal">ગોપનીયતા, શરતો અને માહિતી</string>
     <string name="settings_ad_privacy">જાહેરાત ગોપનીયતા વિકલ્પો</string>
+    <string name="settings_ad_free_title">30 મિનિટ જાહેરાત વગર</string>
+    <string name="settings_ad_free_hint">એક ટૂંકો વિડિયો જુઓ અને 30 મિનિટ માટે જાહેરાતો બંધ કરો. સફાઈ હંમેશા મફત છે.</string>
+    <string name="settings_ad_free_active">જાહેરાતો %1$s સુધી બંધ છે</string>
     <string name="reminder_channel">સ્ટોરેજ રિમાઇન્ડર</string>
     <string name="reminder_title">સ્ટોરેજ તપાસવાનો સમય</string>
     <string name="reminder_text">જગ્યા ખાલી કરવા તમે શું સાફ કરી શકો તે જુઓ.</string>

@@ -58,6 +58,7 @@ import com.app.spacesaver.navigation.Routes
 import com.app.spacesaver.ui.components.AppCard
 import com.app.spacesaver.ui.components.CategoryBar
 import com.app.spacesaver.ui.components.CategorySegment
+import com.app.spacesaver.ads.NativeAdCard
 import com.app.spacesaver.ui.components.CleanupCard
 import com.app.spacesaver.ui.components.PartialAccessBanner
 import com.app.spacesaver.ui.components.PermissionCard
@@ -262,6 +263,7 @@ fun HomeContent(data: HomeData, onNavigate: (String) -> Unit, modifier: Modifier
                 sizeText = stringResource(R.string.card_unused_apps_hint),
                 onClick = { onNavigate(Routes.APPS) },
             )
+            NativeAdCard()
             Spacer(Modifier.height(Dimens.Xxl))
         }
     }

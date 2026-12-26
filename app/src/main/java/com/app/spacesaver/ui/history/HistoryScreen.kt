@@ -1,5 +1,7 @@
 package com.app.spacesaver.ui.history
 
+import com.app.spacesaver.ads.BannerAd
+
 import android.app.Application
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
@@ -102,6 +104,7 @@ fun HistoryScreen(onBack: () -> Unit, viewModel: HistoryViewModel = viewModel())
                             modifier = Modifier.padding(bottom = Dimens.Xs),
                         )
                     }
+                    item(key = "ad") { BannerAd() }
                     items(list, key = { it.id }) { RecordRow(it) }
                 }
             }

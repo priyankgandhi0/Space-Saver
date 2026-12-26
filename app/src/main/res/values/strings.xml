@@ -242,6 +242,9 @@
     <string name="settings_history">Cleanup history</string>
     <string name="settings_legal">Privacy, Terms and About</string>
     <string name="settings_ad_privacy">Ad privacy choices</string>
+    <string name="settings_ad_free_title">Ad-free for 30 minutes</string>
+    <string name="settings_ad_free_hint">Watch one short video to turn ads off for 30 minutes. Cleaning is always free.</string>
+    <string name="settings_ad_free_active">Ads are off until %1$s</string>
     <string name="reminder_channel">Storage reminders</string>
     <string name="reminder_title">Time for a storage check</string>
     <string name="reminder_text">See what you can clear to free up space.</string>

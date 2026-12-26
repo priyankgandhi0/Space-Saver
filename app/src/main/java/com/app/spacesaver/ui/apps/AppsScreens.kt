@@ -1,5 +1,7 @@
 package com.app.spacesaver.ui.apps
 
+import com.app.spacesaver.ads.BannerAd
+
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -155,6 +157,7 @@ fun AppsScreen(
                         ),
                     )
                 } else {
+                    BannerAd(Modifier.padding(horizontal = Dimens.ScreenGutter))
                     LazyColumn(Modifier.weight(1f).padding(horizontal = Dimens.ScreenGutter)) {
                         items(list, key = { it.packageName }) { app ->
                             AppRow(

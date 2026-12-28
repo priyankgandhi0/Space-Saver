@@ -6,7 +6,6 @@ import com.app.spacesaver.ui.components.formatSize
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,9 +21,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material3.IconButton
@@ -36,11 +35,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,9 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import android.content.res.Configuration
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -59,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.spacesaver.R
 import com.app.spacesaver.data.model.MediaItem
 import com.app.spacesaver.data.model.MediaType
+import com.app.spacesaver.data.permissions.JunkAccess
 import com.app.spacesaver.data.model.key
 import com.app.spacesaver.data.model.totalBytes
 import com.app.spacesaver.ui.components.FileRow
@@ -88,7 +83,7 @@ fun FileListScreen(
     val isShots = source == CleanupSource.Screenshots
     val isFolder = source == CleanupSource.FolderScan
     val isCategory = source == CleanupSource.Category
-    // Folders matter for documents (they come from picked folders) but not for photos, videos or audio.
+    // The files-access card matters for documents (they need All files access) but not for photos, videos or audio.
     val showFolders = !isShots && !(isCategory && category != MediaType.Other)
     val currentSource by viewModel.source.collectAsStateWithLifecycle()
     val currentCategory by viewModel.category.collectAsStateWithLifecycle()
@@ -99,18 +94,21 @@ fun FileListScreen(
     val state = if (currentSource == source && (!isCategory || currentCategory == category)) loaded else FileListState.Loading
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
-    val folders by viewModel.folders.collectAsStateWithLifecycle()
+    val hasFilesAccess by viewModel.hasFilesAccess.collectAsStateWithLifecycle()
     val showHidden by viewModel.showHidden.collectAsStateWithLifecycle()
     var hideFolderCard by rememberSaveable { mutableStateOf(false) }
-    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-        if (tree != null) viewModel.addFolder(tree)
+    val filesPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.load()
     }
     // Reload on every return, e.g. after granting access or after a deletion.
     LaunchedEffect(source, category) { viewModel.open(source, category) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.open(source, category) }
     val context = LocalContext.current
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-
+    // API 30+: the All files access screen in Settings; API 26-28: the storage permission dialog.
+    val requestFilesAccess = {
+        if (JunkAccess.usesSettingsScreen()) JunkAccess.openSettings(context)
+        else filesPermission.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+    }
     Column(
         modifier
             .fillMaxSize()
@@ -132,52 +130,23 @@ fun FileListScreen(
         }
         // Shown above the list. When there are files it scrolls with them, so the list stays reachable in landscape.
         val folderBlock: @Composable () -> Unit = {
-        if (showFolders && state !is FileListState.Loading) {
-            if (folders.isEmpty() && !hideFolderCard) {
-                PermissionCard(
-                    title = stringResource(R.string.folders_title),
-                    reason = stringResource(R.string.folders_body),
-                    onAllow = { folderPicker.launch(null) },
-                    onNotNow = { hideFolderCard = true },
-                    modifier = Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Sm),
-                    allowText = stringResource(R.string.folders_choose),
-                )
-            } else {
-                // Picked folders, each removable. Removing only stops scanning; files are never touched.
-                val chips: @Composable (Modifier) -> Unit = { chipModifier ->
+            if (showFolders && state !is FileListState.Loading && JunkAccess.fullScanPossible()) {
+                if (!hasFilesAccess) {
+                    if (!hideFolderCard) {
+                        PermissionCard(
+                            title = stringResource(R.string.files_access_title),
+                            reason = stringResource(R.string.files_access_body),
+                            onAllow = { requestFilesAccess() },
+                            onNotNow = { hideFolderCard = true },
+                            modifier = Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Sm),
+                            allowText = stringResource(R.string.action_allow),
+                        )
+                    }
+                } else if (isFolder) {
                     Row(
-                        chipModifier
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Xs),
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.Sm),
+                        Modifier.fillMaxWidth().padding(end = Dimens.ScreenGutter - Dimens.Md, bottom = Dimens.Sm),
+                        horizontalArrangement = Arrangement.End,
                     ) {
-                        folders.forEach { folder ->
-                            val removeLabel = stringResource(R.string.folders_remove, folder.name)
-                            InputChip(
-                                selected = false,
-                                onClick = { viewModel.removeFolder(folder) },
-                                label = { Text(folder.name) },
-                                trailingIcon = {
-                                    Icon(
-                                        Icons.Rounded.Close,
-                                        contentDescription = removeLabel,
-                                        modifier = Modifier.size(InputChipDefaults.IconSize),
-                                    )
-                                },
-                            )
-                        }
-                    }
-                }
-                val addButton: @Composable () -> Unit = {
-                    TextButton(
-                        onClick = { folderPicker.launch(null) },
-                        modifier = Modifier.padding(horizontal = Dimens.Sm),
-                    ) {
-                        Text(stringResource(if (folders.isEmpty()) R.string.folders_choose else R.string.folders_add_more))
-                    }
-                }
-                val hiddenToggle: @Composable () -> Unit = {
-                    if (isFolder && folders.isNotEmpty()) {
                         Row(
                             Modifier
                                 .clip(CircleShape)
@@ -190,40 +159,12 @@ fun FileListScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(Dimens.Sm),
                         ) {
-                            Text(
-                                stringResource(R.string.folder_show_hidden),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
+                            Text(stringResource(R.string.folder_show_hidden), style = MaterialTheme.typography.labelLarge)
                             Checkbox(checked = showHidden, onCheckedChange = null)
                         }
                     }
                 }
-                // The toggle pill has its own 12 dp end padding, so the checkbox itself ends at the
-                // screen gutter, in line with the row checkboxes below.
-                val endInset = Dimens.ScreenGutter - Dimens.Md
-                if (landscape && folders.isNotEmpty()) {
-                    // Landscape has little height: chips, "Add another folder" and the toggle share one line.
-                    Row(
-                        Modifier.fillMaxWidth().padding(end = endInset),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        chips(Modifier.weight(1f))
-                        addButton()
-                        hiddenToggle()
-                    }
-                } else {
-                    if (folders.isNotEmpty()) chips(Modifier)
-                    Row(
-                        Modifier.fillMaxWidth().padding(end = endInset, bottom = Dimens.Sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        addButton()
-                        hiddenToggle()
-                    }
-                }
             }
-        }
         }
         val headerInList = state is FileListState.Ready && state.items.isNotEmpty()
         if (!headerInList) folderBlock()

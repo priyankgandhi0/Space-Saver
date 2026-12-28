@@ -27,7 +27,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.app.spacesaver.BuildConfig
 import com.app.spacesaver.ui.components.AdSlot
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdLoader
@@ -56,14 +55,17 @@ private fun rememberAdsAllowed(native: Boolean): Boolean {
 @Composable
 fun BannerAd(modifier: Modifier = Modifier) {
     if (!rememberAdsAllowed(native = false)) return
+    val config by AdsManager.config.collectAsStateWithLifecycle()
+    val unitId = AdsManager.bannerUnitId(config)
+    if (unitId.isBlank()) return // no ID yet (release before the first fetch): no ad, no space
     val context = LocalContext.current
     // 20dp gutters on both sides, then the ad card's 12dp padding and 1dp border on both sides.
     val widthDp = LocalConfiguration.current.screenWidthDp - 40 - 26
     var loaded by remember { mutableStateOf(false) }
-    val adView = remember(widthDp) {
+    val adView = remember(widthDp, unitId) {
         AdView(context).apply {
             setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, widthDp))
-            adUnitId = BuildConfig.AD_BANNER
+            adUnitId = unitId
             adListener = object : AdListener() {
                 override fun onAdLoaded() { loaded = true }
                 override fun onAdFailedToLoad(error: LoadAdError) { loaded = false }
@@ -81,10 +83,13 @@ fun BannerAd(modifier: Modifier = Modifier) {
 @Composable
 fun NativeAdCard(modifier: Modifier = Modifier) {
     if (!rememberAdsAllowed(native = true)) return
+    val config by AdsManager.config.collectAsStateWithLifecycle()
+    val unitId = AdsManager.nativeUnitId(config)
+    if (unitId.isBlank()) return // no ID yet (release before the first fetch): no ad, no space
     val context = LocalContext.current
     var ad by remember { mutableStateOf<NativeAd?>(null) }
-    LaunchedEffect(Unit) {
-        AdLoader.Builder(context, BuildConfig.AD_NATIVE)
+    LaunchedEffect(unitId) {
+        AdLoader.Builder(context, unitId)
             .forNativeAd { loadedAd ->
                 val old = ad
                 ad = loadedAd
@@ -98,11 +103,10 @@ fun NativeAdCard(modifier: Modifier = Modifier) {
     val text = MaterialTheme.colorScheme.onSurface.toArgb()
     val subtext = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
     val accent = MaterialTheme.colorScheme.primary.toArgb()
-    val onAccent = MaterialTheme.colorScheme.onPrimary.toArgb()
     AdSlot(ad != null, modifier.padding(vertical = 8.dp)) {
         AndroidView(
             modifier = Modifier.fillMaxWidth(),
-            factory = { buildNativeView(it, text, subtext, accent, onAccent) },
+            factory = { buildNativeView(it, text, subtext, accent) },
             update = { view -> ad?.let { bindNative(view as NativeAdView, it) } },
         )
     }
@@ -111,7 +115,7 @@ fun NativeAdCard(modifier: Modifier = Modifier) {
 private fun dp(context: Context, v: Int) =
     TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), context.resources.displayMetrics).toInt()
 
-private fun buildNativeView(c: Context, text: Int, subtext: Int, accent: Int, onAccent: Int): NativeAdView {
+private fun buildNativeView(c: Context, text: Int, subtext: Int, accent: Int): NativeAdView {
     val root = NativeAdView(c)
     val column = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
 
@@ -137,7 +141,13 @@ private fun buildNativeView(c: Context, text: Int, subtext: Int, accent: Int, on
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 160)).apply { topMargin = dp(c, 8) }
     }
     val cta = Button(c).apply {
-        setTextColor(onAccent); setBackgroundColor(accent)
+        // Outlined, small corners: must not look like the app's own filled pill buttons.
+        setTextColor(accent)
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(android.graphics.Color.TRANSPARENT)
+            cornerRadius = dp(c, 6).toFloat()
+            setStroke(dp(c, 1), accent)
+        }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 48)).apply { topMargin = dp(c, 8) }
     }
     column.addView(header); column.addView(media); column.addView(cta)

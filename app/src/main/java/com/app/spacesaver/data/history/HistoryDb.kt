@@ -39,7 +39,7 @@ interface HistoryDao {
     suspend fun clear()
 }
 
-@Database(entities = [CleanupRecord::class], version = 1, exportSchema = false)
+@Database(entities = [CleanupRecord::class], version = 1)
 abstract class HistoryDatabase : RoomDatabase() {
     abstract fun dao(): HistoryDao
 

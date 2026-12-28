@@ -49,6 +49,7 @@ import com.app.spacesaver.R
 import com.app.spacesaver.data.AppPreferences
 import com.app.spacesaver.data.ThemeMode
 import android.app.Activity
+import com.app.spacesaver.ads.AdFreeCard
 import com.app.spacesaver.ads.AdsManager
 import com.app.spacesaver.reminder.StorageReminder
 import com.app.spacesaver.ui.components.AppCard
@@ -177,7 +178,7 @@ fun SettingsScreen(
             }
         }
 
-        AdFreeRow(context)
+        AdFreeCard()
 
         SectionLabel(R.string.settings_section_more)
         LinkRow(R.string.settings_history, onOpenHistory)
@@ -186,32 +187,6 @@ fun SettingsScreen(
         val privacyRequired by AdsManager.privacyOptionsRequired.collectAsStateWithLifecycle()
         if (privacyRequired) {
             LinkRow(R.string.settings_ad_privacy) { (context as? Activity)?.let(AdsManager::showPrivacyOptions) }
-        }
-    }
-}
-
-/**
- * Opt-in rewarded ad: one short video switches ads off for 30 minutes. Cleaning never needs it.
- * Shown only while a rewarded ad is loaded, or to say how long ads are off.
- */
-@Composable
-private fun AdFreeRow(context: android.content.Context) {
-    val ready by AdsManager.rewardedReady.collectAsStateWithLifecycle()
-    val until by AdsManager.adFreeUntilMs.collectAsStateWithLifecycle()
-    val active = System.currentTimeMillis() < until
-    if (!active && !ready) return
-    AppCard(Modifier.fillMaxWidth(), if (active) null else ({ (context as? Activity)?.let(AdsManager::showRewarded) })) {
-        Column(Modifier.padding(Dimens.Lg), verticalArrangement = Arrangement.spacedBy(Dimens.Xs)) {
-            Text(stringResource(R.string.settings_ad_free_title), style = MaterialTheme.typography.titleMedium)
-            Text(
-                if (active) {
-                    stringResource(R.string.settings_ad_free_active, java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(until)))
-                } else {
-                    stringResource(R.string.settings_ad_free_hint)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

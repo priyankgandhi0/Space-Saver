@@ -158,6 +158,9 @@ fun PermissionScreen(
     deniedBefore: Boolean,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Overrides for other permissions, e.g. All files access. Null keeps the media wording. */
+    titleRes: Int? = null,
+    bodyRes: Int? = null,
 ) {
     Column(
         modifier
@@ -184,18 +187,18 @@ fun PermissionScreen(
             }
             Spacer(Modifier.height(Dimens.Xxl))
             Text(
-                stringResource(if (deniedBefore) R.string.permission_denied_title else R.string.permission_title),
+                stringResource(titleRes ?: if (deniedBefore) R.string.permission_denied_title else R.string.permission_title),
                 style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(Dimens.Md))
             Text(
-                stringResource(if (deniedBefore) R.string.permission_denied_body else R.string.permission_body),
+                stringResource(bodyRes ?: if (deniedBefore) R.string.permission_denied_body else R.string.permission_body),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            if (!deniedBefore) {
+            if (!deniedBefore && titleRes == null) {
                 Spacer(Modifier.height(Dimens.Md))
                 Text(
                     stringResource(R.string.permission_partial_note),

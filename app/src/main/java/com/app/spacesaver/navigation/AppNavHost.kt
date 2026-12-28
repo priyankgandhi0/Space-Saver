@@ -63,6 +63,8 @@ import com.app.spacesaver.ui.cleanup.FileListScreen
 import com.app.spacesaver.ui.cleanup.ResultScreen
 import com.app.spacesaver.ui.cleanup.ReviewScreen
 import com.app.spacesaver.ui.home.HomeScreen
+import com.app.spacesaver.ui.junk.JunkScreen
+import com.app.spacesaver.ui.junk.JunkViewModel
 import com.app.spacesaver.ui.onboarding.OnboardingScreen
 import com.app.spacesaver.ui.onboarding.PermissionScreen
 import com.app.spacesaver.ui.onboarding.SplashScreen
@@ -130,7 +132,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
     }
 
     fun navigate(route: String) {
-        // Photos, videos and audio need media access; documents come from folders the user picks.
+        // Photos, videos and audio need media access; documents need All files access, asked on their own lists.
         val isMediaCategory = route.startsWith("${Routes.CATEGORY_DETAIL}/") && route != Routes.categoryDetail("documents")
         val needsAccess = (route in mediaRoutes || isMediaCategory) &&
             listOf(MediaType.Image, MediaType.Video, MediaType.Audio).all { access.mediaAccess(it) == MediaAccess.None }
@@ -200,9 +202,38 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 OnboardingScreen(onFinished = {
                     scope.launch {
                         prefs.setOnboardingDone()
-                        navController.navigate(Routes.HOME) { popUpTo(Routes.ONBOARDING) { inclusive = true } }
+                        val askFiles = com.app.spacesaver.data.permissions.JunkAccess.let { it.fullScanPossible() && !it.granted(context) }
+                        navController.navigate(if (askFiles) Routes.FILES_ACCESS else Routes.HOME) {
+                            popUpTo(Routes.ONBOARDING) { inclusive = true }
+                        }
                     }
                 })
+            }
+            composable(Routes.FILES_ACCESS) {
+                val filesAccess = com.app.spacesaver.data.permissions.JunkAccess
+                var closed by remember { mutableStateOf(false) }
+                fun goHome() {
+                    if (!closed) {
+                        closed = true
+                        navController.navigate(Routes.HOME) { popUpTo(Routes.FILES_ACCESS) { inclusive = true } }
+                    }
+                }
+                // The user may have turned access on in Settings and come back.
+                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (filesAccess.granted(context)) goHome() }
+                val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                    if (granted) goHome()
+                }
+                PermissionScreen(
+                    onAllow = {
+                        if (filesAccess.usesSettingsScreen()) filesAccess.openSettings(context)
+                        else launcher.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    },
+                    onNotNow = { goHome() },
+                    deniedBefore = false,
+                    onOpenSettings = {},
+                    titleRes = R.string.files_access_title,
+                    bodyRes = R.string.files_access_body,
+                )
             }
             composable(Routes.PERMISSION) {
                 var askedOnce by rememberSaveable { mutableStateOf(false) }
@@ -240,7 +271,12 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             composable(Routes.HOME) {
                 HomeScreen(onNavigate = ::navigate)
             }
-            composable(Routes.CLEAN) { CleanScreen(onNavigate = ::navigate) }
+            composable(Routes.CLEAN) { CleanScreen(onNavigate = ::navigate, onBack = { navController.popBackStack() }) }
+            composable(Routes.JUNK) {
+                // A fresh view model per visit, so the cleaner always starts from its intro.
+                val junk: JunkViewModel = viewModel()
+                JunkScreen(viewModel = junk, onBack = { navController.popBackStack() })
+            }
             composable(Routes.LARGE_FILES) {
                 FileListScreen(
                     viewModel = cleanup,

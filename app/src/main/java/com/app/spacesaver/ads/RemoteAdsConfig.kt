@@ -8,8 +8,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Ad settings from Firebase Remote Config. Built-in [AdsConfig] defaults are used until a fetch
- * succeeds and whenever it fails. Values always pass through [AdsConfig.clamped].
+ * Ad settings from Firebase Remote Config, in the same two JSON parameters as our other apps
+ * (`ads_flags`, `admob_android`; see [AdsConfigParser]). Built-in [AdsConfig] defaults are used
+ * until a fetch succeeds and whenever it fails or the JSON is bad. Values always pass through
+ * [AdsConfig.clamped].
  */
 class RemoteAdsConfig(
     private val remote: FirebaseRemoteConfig = FirebaseRemoteConfig.getInstance(),
@@ -18,25 +20,17 @@ class RemoteAdsConfig(
     val config: StateFlow<AdsConfig> = _config.asStateFlow()
 
     init {
-        val d = AdsConfig()
         remote.setConfigSettingsAsync(
             remoteConfigSettings {
                 // Debug fetches often; release follows Firebase's 12 hour default.
                 minimumFetchIntervalInSeconds = if (BuildConfig.DEBUG) 0 else 43_200
             },
         )
+        // Empty defaults: a missing parameter means "use the built-in AdsConfig values".
         remote.setDefaultsAsync(
-            mapOf(
-                ADS_ENABLED to d.adsEnabled,
-                BANNER_ENABLED to d.bannerEnabled,
-                NATIVE_ENABLED to d.nativeEnabled,
-                INTERSTITIAL_ENABLED to d.interstitialEnabled,
-                REWARDED_ENABLED to d.rewardedEnabled,
-                MIN_GAP_MS to d.interstitialMinGapMs,
-                MAX_PER_DAY to d.interstitialMaxPerDay.toLong(),
-            ),
+            mapOf(AdsConfigParser.FLAGS_KEY to "", AdsConfigParser.ADMOB_KEY to ""),
         )
-        publish() // activated values from an earlier fetch, or the defaults above
+        publish() // activated values from an earlier fetch, or the built-in defaults
     }
 
     /** Fetches in the background. A failure leaves the current values alone. */
@@ -47,24 +41,9 @@ class RemoteAdsConfig(
     }
 
     private fun publish() {
-        _config.value = AdsConfig(
-            adsEnabled = remote.getBoolean(ADS_ENABLED),
-            bannerEnabled = remote.getBoolean(BANNER_ENABLED),
-            nativeEnabled = remote.getBoolean(NATIVE_ENABLED),
-            interstitialEnabled = remote.getBoolean(INTERSTITIAL_ENABLED),
-            rewardedEnabled = remote.getBoolean(REWARDED_ENABLED),
-            interstitialMinGapMs = remote.getLong(MIN_GAP_MS),
-            interstitialMaxPerDay = remote.getLong(MAX_PER_DAY).toInt(),
-        ).clamped()
-    }
-
-    private companion object {
-        const val ADS_ENABLED = "ads_enabled"
-        const val BANNER_ENABLED = "banner_enabled"
-        const val NATIVE_ENABLED = "native_enabled"
-        const val INTERSTITIAL_ENABLED = "interstitial_enabled"
-        const val REWARDED_ENABLED = "rewarded_enabled"
-        const val MIN_GAP_MS = "interstitial_min_gap_ms"
-        const val MAX_PER_DAY = "interstitial_max_per_day"
+        _config.value = AdsConfigParser.parse(
+            flagsJson = remote.getString(AdsConfigParser.FLAGS_KEY),
+            admobJson = remote.getString(AdsConfigParser.ADMOB_KEY),
+        )
     }
 }

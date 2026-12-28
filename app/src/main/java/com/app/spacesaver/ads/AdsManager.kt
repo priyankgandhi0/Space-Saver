@@ -2,7 +2,7 @@ package com.app.spacesaver.ads
 
 import android.app.Activity
 import android.content.Context
-import com.app.spacesaver.BuildConfig
+import android.os.SystemClock
 import com.app.spacesaver.data.AppPreferences
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -36,15 +37,26 @@ object AdsManager {
     private val sdkInitialised = AtomicBoolean(false)
 
     private val _canRequestAds = MutableStateFlow(false)
+
     /** True once UMP says ads may be requested and the SDK is initialised. */
     val canRequestAds: StateFlow<Boolean> = _canRequestAds.asStateFlow()
 
     private val _privacyOptionsRequired = MutableStateFlow(false)
+
     /** True when Settings must offer "Ad privacy choices". */
     val privacyOptionsRequired: StateFlow<Boolean> = _privacyOptionsRequired.asStateFlow()
 
     private val remoteConfig by lazy { RemoteAdsConfig() }
     val config: StateFlow<AdsConfig> get() = remoteConfig.config
+
+    /** Unit IDs come only from Remote Config (`admob_android`). Blank means no ad and no space. */
+    fun bannerUnitId(c: AdsConfig = config.value) = c.bannerUnitId
+
+    fun nativeUnitId(c: AdsConfig = config.value) = c.nativeUnitId
+
+    private fun interstitialUnitId() = config.value.interstitialUnitId
+
+    private fun rewardedUnitId() = config.value.rewardedUnitId
 
     /** Wall-clock time of this launch (same clock as the saved "last shown" time). Used for the 60 s session-age rule. */
     val sessionStartMs: Long = System.currentTimeMillis()
@@ -52,17 +64,24 @@ object AdsManager {
     private var sessionCount = 0
 
     private val _adFreeUntilMs = MutableStateFlow(0L)
+
     /** Wall-clock time until which a rewarded ad has switched ads off. 0 when not active. */
     val adFreeUntilMs: StateFlow<Long> = _adFreeUntilMs.asStateFlow()
 
     fun isAdFree(): Boolean = System.currentTimeMillis() < _adFreeUntilMs.value
 
-    private var interstitial: InterstitialAd? = null
+    private val interstitialSlot = InterstitialSlot<Activity>(
+        elapsedMs = SystemClock::elapsedRealtime,
+        scope = scope,
+        mayShow = { activity -> mayShowInterstitial(activity) },
+        recordShown = { activity -> recordInterstitialShown(activity) },
+    )
     private var interstitialLoading = false
 
     private var rewarded: RewardedAd? = null
     private var rewardedLoading = false
     private val _rewardedReady = MutableStateFlow(false)
+
     /** True when a rewarded ad is loaded, so the Settings button can be offered. */
     val rewardedReady: StateFlow<Boolean> = _rewardedReady.asStateFlow()
 
@@ -73,6 +92,8 @@ object AdsManager {
         scope.launch { sessionCount = AppPreferences(app).incrementSessionCount() }
         scope.launch { AppPreferences(app).adFreeUntilMs.collect { _adFreeUntilMs.value = it } }
         remoteConfig.refresh()
+        // A fetch can bring the rewarded unit ID after the SDK is ready; load it then.
+        scope.launch { config.collect { if (canRequestAds.value) loadRewarded(app) } }
 
         val info = UserMessagingPlatform.getConsentInformation(app)
         info.requestConsentInfoUpdate(
@@ -95,7 +116,7 @@ object AdsManager {
 
     private fun onConsentResolved(app: Context, info: ConsentInformation) {
         _privacyOptionsRequired.value = info.privacyOptionsRequirementStatus ==
-            ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+                ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
         if (info.canRequestAds() && sdkInitialised.compareAndSet(false, true)) {
             MobileAds.initialize(app) {
                 _canRequestAds.value = true
@@ -107,28 +128,35 @@ object AdsManager {
     /** Opens Google's "Ad privacy choices" form (Settings). */
     fun showPrivacyOptions(activity: Activity) {
         UserMessagingPlatform.showPrivacyOptionsForm(activity) { _ ->
-            onConsentResolved(activity.applicationContext, UserMessagingPlatform.getConsentInformation(activity))
+            onConsentResolved(
+                activity.applicationContext,
+                UserMessagingPlatform.getConsentInformation(activity)
+            )
         }
     }
 
     /** Loads an interstitial ahead of time. Called when a cleanup result is shown, never earlier. */
     fun preloadInterstitial(context: Context) {
         val c = config.value.clamped()
-        if (interstitial != null || interstitialLoading) return
+        // An old ad may no longer show: drop it so a fresh one loads below.
+        interstitialSlot.dropIfExpired()
+        if (interstitialSlot.hasAd || interstitialLoading) return
         if (!canRequestAds.value || isAdFree() || !c.adsEnabled || !c.interstitialEnabled) return
+        val unitId = interstitialUnitId()
+        if (unitId.isBlank()) return
         interstitialLoading = true
         InterstitialAd.load(
             context.applicationContext,
-            BuildConfig.AD_INTERSTITIAL,
+            unitId,
             AdRequest.Builder().build(),
             object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(ad: InterstitialAd) {
-                    interstitial = ad
+                    interstitialSlot.offer(GmsInterstitial(ad))
                     interstitialLoading = false
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
-                    interstitial = null
+                    interstitialSlot.clear()
                     interstitialLoading = false
                 }
             },
@@ -139,30 +167,30 @@ object AdsManager {
      * Called after the user taps Done on a completed cleanup. Shows an interstitial only if every rule
      * allows it and one is already loaded; otherwise (or when it ends or fails) calls [onContinue] once.
      */
-    fun showInterstitialThen(activity: Activity, onContinue: () -> Unit) {
-        var continued = false
-        val next = { if (!continued) { continued = true; onContinue() } }
-        val ad = interstitial
-        if (ad == null) { next(); return }
-        scope.launch {
-            if (!mayShowInterstitial(activity)) { next(); return@launch }
-            interstitial = null
+    fun showInterstitialThen(activity: Activity, onContinue: () -> Unit) =
+        interstitialSlot.showThen(activity, onContinue)
+
+    /** Adapts the Google ad to the [ShowableAd] the slot works with. */
+    private class GmsInterstitial(private val ad: InterstitialAd) : ShowableAd<Activity> {
+        override fun show(host: Activity, onShown: () -> Unit, onFinished: () -> Unit) {
             ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-                override fun onAdDismissedFullScreenContent() = next()
-                override fun onAdFailedToShowFullScreenContent(error: AdError) = next()
+                override fun onAdShowedFullScreenContent() = onShown()
+                override fun onAdDismissedFullScreenContent() = onFinished()
+                override fun onAdFailedToShowFullScreenContent(error: AdError) = onFinished()
             }
-            recordInterstitialShown(activity)
-            ad.show(activity)
+            ad.show(host)
         }
     }
 
     private fun loadRewarded(context: Context) {
         val c = config.value.clamped()
         if (rewarded != null || rewardedLoading || !c.adsEnabled || !c.rewardedEnabled) return
+        val unitId = rewardedUnitId()
+        if (unitId.isBlank()) return
         rewardedLoading = true
         RewardedAd.load(
             context.applicationContext,
-            BuildConfig.AD_REWARDED,
+            unitId,
             AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) {
@@ -214,8 +242,17 @@ object AdsManager {
 
     suspend fun recordInterstitialShown(context: Context) {
         val prefs = AppPreferences(context)
-        prefs.saveInterstitialState(AdsPolicy.afterShown(prefs.interstitialState(), System.currentTimeMillis(), todayKey()))
+        prefs.saveInterstitialState(
+            AdsPolicy.afterShown(
+                prefs.interstitialState(),
+                System.currentTimeMillis(),
+                todayKey()
+            )
+        )
     }
 
-    private fun todayKey() = TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis())
+    private fun todayKey(): Long {
+        val now = System.currentTimeMillis()
+        return AdsPolicy.dayKey(now, TimeZone.getDefault().getOffset(now).toLong())
+    }
 }

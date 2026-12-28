@@ -28,6 +28,8 @@ import com.app.spacesaver.ui.components.gridProgressAt
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -185,10 +187,16 @@ private fun SuccessContent(
     }
     val shownBytes = if (grid.value >= 1f) bytes else gridProgressAt(sizes, grid.value).bytes
 
-    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    // Scrolls as a whole: the hero keeps its natural height and Done stays right under it, so a tall
+    // native ad below can never squeeze the result or push Done off screen.
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState()),
+    ) {
         Column(
             Modifier
-                .weight(1f)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
                 .background(Brush.verticalGradient(listOf(extra.heroStart, extra.heroEnd)))
@@ -264,9 +272,9 @@ private fun SuccessContent(
                 )
             }
             failedText?.let { Text(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
-            // Below the real result and above Done, portrait only so the hero keeps its room.
-            if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT) NativeAdCard()
             PrimaryButton(stringResource(R.string.action_done), onDone)
+            // Below Done, never between the result and its button; portrait only.
+            if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT) NativeAdCard()
         }
     }
 }

@@ -158,6 +158,7 @@ private fun sourceLabel(source: String): String = stringResource(
         "Duplicates" -> R.string.history_source_duplicates
         "Screenshots" -> R.string.history_source_screenshots
         "FolderScan" -> R.string.history_source_folder
+        "Junk" -> R.string.history_source_junk
         else -> R.string.history_source_category
     },
 )

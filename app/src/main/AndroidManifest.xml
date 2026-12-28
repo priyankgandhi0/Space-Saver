@@ -14,6 +14,11 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
 
+    <!-- Junk cleaner: walks shared storage for temp files, old APKs and empty folders. User grants it in Settings. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
     <!-- Special access: last used time and per-app / cache sizes. User grants it in Settings. -->
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"

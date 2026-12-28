@@ -9,6 +9,11 @@ data class AdsConfig(
     val rewardedEnabled: Boolean = true,
     val interstitialMinGapMs: Long = 180_000,
     val interstitialMaxPerDay: Int = 4,
+    /** Ad unit IDs from Remote Config (`admob_android`). Blank means "not given". */
+    val bannerUnitId: String = "",
+    val nativeUnitId: String = "",
+    val interstitialUnitId: String = "",
+    val rewardedUnitId: String = "",
 ) {
     companion object {
         const val FIRST_SESSION_ADS = false
@@ -19,10 +24,14 @@ data class AdsConfig(
         const val HARD_MAX_PER_DAY = 6
     }
 
-    /** Same config with the hard limits enforced. */
+    /** Same config with the hard limits enforced and malformed ad unit IDs dropped. */
     fun clamped() = copy(
         interstitialMinGapMs = interstitialMinGapMs.coerceAtLeast(HARD_MIN_GAP_MS),
         interstitialMaxPerDay = interstitialMaxPerDay.coerceIn(0, HARD_MAX_PER_DAY),
+        bannerUnitId = bannerUnitId.trim().takeIf(AdsPolicy::isUnitId) ?: "",
+        nativeUnitId = nativeUnitId.trim().takeIf(AdsPolicy::isUnitId) ?: "",
+        interstitialUnitId = interstitialUnitId.trim().takeIf(AdsPolicy::isUnitId) ?: "",
+        rewardedUnitId = rewardedUnitId.trim().takeIf(AdsPolicy::isUnitId) ?: "",
     )
 }
 
@@ -39,6 +48,22 @@ data class InterstitialState(
  * The caller must also check: a cleanup was completed, the user tapped Done, an ad is loaded.
  */
 object AdsPolicy {
+    private const val DAY_MS = 86_400_000L
+    private val UNIT_ID = Regex("ca-app-pub-\\d+/\\d+")
+
+    /** True for a well-formed ad unit ID (`ca-app-pub-123/456`). */
+    fun isUnitId(id: String): Boolean = UNIT_ID.matches(id)
+
+    /** A loaded interstitial expires after 1 hour; stop trusting it a little earlier. */
+    const val INTERSTITIAL_MAX_AGE_MS = 55 * 60_000L
+
+    /** Day number in the user's own time zone, so "per day" resets at local midnight. */
+    fun dayKey(nowMs: Long, utcOffsetMs: Long): Long = Math.floorDiv(nowMs + utcOffsetMs, DAY_MS)
+
+    /** True when an interstitial loaded at [loadedAtMs] is too old to show. Same clock for both. */
+    fun interstitialExpired(loadedAtMs: Long, nowMs: Long): Boolean =
+        nowMs - loadedAtMs >= INTERSTITIAL_MAX_AGE_MS
+
     fun canShowInterstitial(
         config: AdsConfig,
         state: InterstitialState,

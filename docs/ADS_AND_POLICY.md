@@ -9,9 +9,9 @@ Goal: build steady ad revenue through useful, repeat visits. A policy strike cos
 
 | Format          | Placement                          | Rules                                                                    |
 |-----------------|------------------------------------|--------------------------------------------------------------------------|
-| Native          | Home, Clean, Result                | "Ad" label; below real content; must not resemble a file or cleanup card |
+| Native          | Home, Clean, Result, Junk cleaner (Done)                | "Ad" label; below real content; must not resemble a file or cleanup card |
 | Adaptive banner | Category detail, Apps, History     | Separated from nav and buttons                                           |
-| Interstitial    | After user taps **Done** on Result | See caps below                                                           |
+| Interstitial    | After user taps **Done** on Result or on the Junk cleaner | See caps below                                                           |
 | Rewarded        | Settings; Phase 2 tools            | Opt-in; reward stated first                                              |
 | App open        | Off in v1                          | Test later, only on genuine returns to the app                           |
 
@@ -81,6 +81,11 @@ Later option: one-time "Remove ads" purchase through Google Play Billing.
 Prefer mediation over fixed percentage routing: networks can compete on price for each impression, and there is less custom code to maintain.
 
 ### Remote Config
+Same parameter names and JSON shape as our other apps (decided 2026-12-28): two parameters, `ads_flags` and `admob_android`. Only `ads_flags` and `admob_android` are read; `ad_routing`, `meta_android` and `unity_android` are not used (AdMob only, mediation later). Keys from the other apps that SpaceSaver has no use for (for example `app_open_ad_enabled`, `home_banner_enabled`) are ignored.
+
+`admob_android`: `enabled` (`false` switches every ad off) and the four ad unit IDs `banner_ad_unit_id`, `native_ad_unit_id`, `interstitial_ad_unit_id`, `rewarded_ad_unit_id` (decided 2026-12-28, same as our other apps). `app_id` and `environment` are ignored: the AdMob app ID is fixed in the manifest at build time and stays in `gradle.properties` (`admobAppId`). No ad unit ID is stored in the app, debug builds included: put Google's test unit IDs in Remote Config while testing and the real ones for release. A unit with no ID, or a malformed one, requests no ad and takes no space, so nothing shows until the first fetch has finished. Missing or invalid JSON means the built-in defaults.
+
+`ads_flags` value:
 ```json
 {
   "ads_enabled": true,
@@ -95,7 +100,7 @@ Prefer mediation over fixed percentage routing: networks can compete on price fo
 ```
 - Use safe built-in defaults if the fetch fails.
 - Enforce hard limits in code: gap at least 120,000 ms; no more than 6 per day.
-- Debug builds always use Google test ads.
+- While testing, `admob_android` must hold Google's test unit IDs (the app has none of its own).  Never test with real unit IDs.
 - Create new AdMob app and ad unit IDs. Do not reuse another app's IDs.
 
 ---

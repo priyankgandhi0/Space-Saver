@@ -35,9 +35,6 @@ import kotlinx.coroutines.launch
 /** Which list the shared clean-up flow is showing. */
 enum class CleanupSource { LargeFiles, Screenshots, Duplicates, FolderScan, Category }
 
-/** A folder the user picked for documents. */
-data class PickedFolder(val uri: android.net.Uri, val name: String)
-
 sealed interface FileListState {
     data object Loading : FileListState
     data object NoAccess : FileListState
@@ -66,9 +63,9 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
     private val _filter = MutableStateFlow<MediaType?>(null)
     val filter: StateFlow<MediaType?> = _filter.asStateFlow()
 
-    /** Folders the user picked for documents and other files. Refreshed on every [load]. */
-    private val _folders = MutableStateFlow(documents.folders().map { PickedFolder(it, documents.folderName(it)) })
-    val folders: StateFlow<List<PickedFolder>> = _folders.asStateFlow()
+    /** True when All files access is on, so documents and other files can be listed. Refreshed on every [load]. */
+    private val _hasFilesAccess = MutableStateFlow(documents.hasAccess())
+    val hasFilesAccess: StateFlow<Boolean> = _hasFilesAccess.asStateFlow()
 
     /** Off by default: names starting with a dot (e.g. a gallery's `.globalTrash`) are left out of folder scans. */
     private val _showHidden = MutableStateFlow(false)
@@ -77,22 +74,6 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
     fun setShowHidden(show: Boolean) {
         if (_showHidden.value == show) return
         _showHidden.value = show
-        load()
-    }
-
-    /** Stops scanning a folder. Files in it are not touched; any ticks on them are dropped by the reload. */
-    fun removeFolder(folder: PickedFolder) {
-        documents.removeFolder(folder.uri)
-        load()
-    }
-
-    /** Result of the folder picker. Keeps access to the folder, then reloads the list. */
-    fun addFolder(tree: android.net.Uri) {
-        try {
-            documents.addFolder(tree)
-        } catch (_: SecurityException) {
-            return
-        }
         load()
     }
 
@@ -156,8 +137,8 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
                     if (access.mediaAccess(MediaType.Video) != MediaAccess.None) add(MediaType.Video)
                     if (access.mediaAccess(MediaType.Audio) != MediaAccess.None) add(MediaType.Audio)
                 }
-                val folders = documents.folders()
-                _folders.value = folders.map { PickedFolder(it, documents.folderName(it)) }
+                val filesAccess = documents.hasAccess()
+                _hasFilesAccess.value = filesAccess
                 if (_source.value == CleanupSource.Duplicates) {
                     if (readable.isEmpty()) {
                         _state.value = FileListState.NoAccess
@@ -191,7 +172,7 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
                 if (_source.value == CleanupSource.Category) {
                     val type = _category.value
                     val items = if (type == MediaType.Other) {
-                        // Documents come only from folders the user picked.
+                        // Documents need All files access; without it this list is empty.
                         documents.largeItems(1L, limit = 1000, showHidden = _showHidden.value)
                     } else {
                         if (type !in readable) {
@@ -223,7 +204,7 @@ class CleanupViewModel(app: Application) : AndroidViewModel(app) {
                     _state.value = FileListState.Ready(shots)
                     return@launch
                 }
-                if (readable.isEmpty() && folders.isEmpty()) {
+                if (readable.isEmpty() && !filesAccess) {
                     _state.value = FileListState.NoAccess
                     return@launch
                 }

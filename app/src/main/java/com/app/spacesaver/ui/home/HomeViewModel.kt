@@ -31,7 +31,7 @@ data class HomeData(
     val appsBytes: Long?,
     val large: CountAndSize?,
     val screenshots: CountAndSize?,
-    /** Total size of documents and other files in the folders the user picked. Null if no folder is picked. */
+    /** Total size of documents and other files on shared storage. Null without All files access. */
     val documentsBytes: Long? = null,
 ) {
     /** Used space not explained by the measured categories. */
@@ -89,7 +89,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             if (videos != MediaAccess.None) add(MediaType.Video)
             if (audio != MediaAccess.None) add(MediaType.Audio)
         }
-        val documents = if (documentsRepo.folders().isEmpty()) emptyList() else documentsRepo.largeItems(LARGE_FILE_MIN_BYTES)
+        val documents = if (!documentsRepo.hasAccess()) emptyList() else documentsRepo.largeItems(LARGE_FILE_MIN_BYTES)
         val large = if (readable.isEmpty() && documents.isEmpty()) null else {
             val items = (if (readable.isEmpty()) emptyList() else media.largeItems(readable, LARGE_FILE_MIN_BYTES)) + documents
             CountAndSize(items.size, items.sumOf { i -> i.sizeBytes })
@@ -107,7 +107,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             photos == MediaAccess.Partial || videos == MediaAccess.Partial -> MediaAccess.Partial
             else -> MediaAccess.None
         }
-        val documentsBytes = if (documentsRepo.folders().isEmpty()) null else documentsRepo.totalBytes()
+        val documentsBytes = if (!documentsRepo.hasAccess()) null else documentsRepo.totalBytes()
         return HomeData(summary, overall, totals, appsBytes, large, shots, documentsBytes)
     }
 }

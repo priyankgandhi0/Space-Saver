@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.PhotoSizeSelectActual
@@ -32,26 +33,30 @@ import com.app.spacesaver.navigation.Routes
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.app.spacesaver.ui.components.CleanupCard
+import com.app.spacesaver.ui.components.ScreenHeader
 import com.app.spacesaver.ui.theme.Dimens
 import com.app.spacesaver.ui.theme.SpaceSaverTheme
 
-/** The Clean tab: one card per way to find things to remove. Sizes are shown on the screens themselves. */
+/** The Clean screen (opened from Home's More tools): one card per way to find things to remove. Sizes are shown on the screens themselves. */
 @Composable
-fun CleanScreen(onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
+fun CleanScreen(onNavigate: (String) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    ScreenHeader(stringResource(R.string.clean_title), onBack, Modifier.padding(horizontal = Dimens.Xs))
     Column(
-        modifier
+        Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Dimens.ScreenGutter),
         verticalArrangement = Arrangement.spacedBy(Dimens.Lg),
     ) {
-        Spacer(Modifier.height(Dimens.Lg))
-        Text(stringResource(R.string.clean_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
         Text(
             stringResource(R.string.clean_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        CleanupCard(
+            Icons.Rounded.CleaningServices, stringResource(R.string.card_junk),
+            stringResource(R.string.card_junk_hint), { onNavigate(Routes.JUNK) },
         )
         CleanupCard(
             Icons.Rounded.Storage, stringResource(R.string.card_large_files),
@@ -72,10 +77,11 @@ fun CleanScreen(onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
         NativeAdCard()
         Spacer(Modifier.height(Dimens.Lg))
     }
+    }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun CleanScreenPreview() {
-    SpaceSaverTheme { CleanScreen(onNavigate = {}) }
+    SpaceSaverTheme { CleanScreen(onNavigate = {}, onBack = {}) }
 }

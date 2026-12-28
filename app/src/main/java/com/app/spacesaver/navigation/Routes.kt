@@ -3,7 +3,6 @@ package com.app.spacesaver.navigation
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -26,6 +25,8 @@ object Routes {
     const val DUPLICATES = "duplicates"
     const val SCREENSHOTS = "screenshots"
     const val FOLDER_SCAN = "folder_scan"
+    const val JUNK = "junk"
+    const val FILES_ACCESS = "files_access"
     const val REVIEW = "review"
     const val RESULT = "result"
     const val APPS = "apps"
@@ -45,7 +46,6 @@ enum class BottomTab(
     val icon: ImageVector,
 ) {
     Home(Routes.HOME, R.string.tab_home, Icons.Rounded.Home),
-    Clean(Routes.CLEAN, R.string.tab_clean, Icons.Rounded.CleaningServices),
     Apps(Routes.APPS, R.string.tab_apps, Icons.Rounded.Apps),
     Settings(Routes.SETTINGS, R.string.tab_settings, Icons.Rounded.Settings),
 }

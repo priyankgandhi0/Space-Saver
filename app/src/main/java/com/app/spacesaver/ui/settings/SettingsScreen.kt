@@ -179,7 +179,6 @@ fun SettingsScreen(
                 if (privacyRequired) {
                     LinkRow(R.string.settings_ad_privacy) { (context as? Activity)?.let(AdsManager::showPrivacyOptions) }
                 }
-                Hairline()
                 Spacer(Modifier.height(Dimens.Xl))
             }
         }

@@ -64,7 +64,6 @@ fun CleanScreen(onNavigate: (String) -> Unit, onBack: () -> Unit, modifier: Modi
                     painterResource(R.drawable.ic_unused_apps), stringResource(R.string.card_unused_apps),
                     onClick = { onNavigate(Routes.APPS) }, subtitle = stringResource(R.string.card_unused_apps_hint),
                 )
-                Hairline()
             }
             Column(Modifier.padding(horizontal = Dimens.ScreenGutter)) { NativeAdCard() }
             Spacer(Modifier.height(Dimens.Lg))

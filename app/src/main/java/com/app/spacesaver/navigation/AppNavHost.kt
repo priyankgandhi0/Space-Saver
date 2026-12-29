@@ -59,6 +59,8 @@ import com.app.spacesaver.ui.onboarding.SplashScreen
 import com.app.spacesaver.ui.history.HistoryScreen
 import com.app.spacesaver.ui.settings.LegalScreen
 import com.app.spacesaver.ui.settings.SettingsScreen
+import com.app.spacesaver.ui.storage.BrowserScreen
+import com.app.spacesaver.ui.storage.StorageScreen
 import kotlinx.coroutines.launch
 import com.app.spacesaver.data.permissions.JunkAccess
 import android.Manifest
@@ -216,6 +218,15 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             composable(Routes.HOME) {
                 HomeScreen(onNavigate = ::navigate)
             }
+            composable(Routes.STORAGE) { StorageScreen(onNavigate = ::navigate, onBack = { navController.popBackStack() }) }
+            composable(
+                Routes.BROWSER_PATTERN,
+                arguments = listOf(
+                    navArgument(Routes.BROWSER_PATH_ARG) { type = NavType.StringType; defaultValue = "" },
+                    navArgument(Routes.BROWSER_SEARCH_ARG) { type = NavType.BoolType; defaultValue = false },
+                    navArgument(Routes.BROWSER_CATEGORY_ARG) { type = NavType.StringType; defaultValue = "" },
+                ),
+            ) { BrowserScreen(onBack = { navController.popBackStack() }) }
             composable(Routes.CLEAN) { CleanScreen(onNavigate = ::navigate, onBack = { navController.popBackStack() }) }
             composable(Routes.JUNK) {
                 // A fresh view model per visit, so the cleaner always starts from its intro.

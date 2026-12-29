@@ -302,7 +302,7 @@
     <string name="history_source_junk">જંક ક્લીનર</string>
     <string name="junk_more" tools:ignore="PluralsCandidate">+%1$d વધુ</string>
     <string name="files_access_title">બધી ફાઇલોની ઍક્સેસ આપો</string>
-    <string name="files_access_body">તમારા ફોનમાં ગમે ત્યાં રહેલા દસ્તાવેજો, ઇન્સ્ટોલર અને અન્ય મોટી ફાઇલો શોધવા માટે SpaceSaver ને બધી ફાઇલોની ઍક્સેસ જોઈએ છે. શું કાઢી નાખવું તે તમે નક્કી કરો છો; તમારી પુષ્ટિ વગર કંઈ કાઢવામાં આવતું નથી.</string>
+    <string name="files_access_body">SpaceSaver એક ફાઇલ મેનેજર છે. તમારા ફોનના બધા ફોલ્ડર અને ફાઇલો બતાવવા, અને તેમને ખોલવા, કૉપિ કરવા, ખસેડવા, નામ બદલવા અને કાઢી નાખવા માટે તેને બધી ફાઇલોની ઍક્સેસ જોઈએ છે. તમારી ફાઇલો ફોન પર જ રહે છે અને અપલોડ થતી નથી. તમારી પુષ્ટિ વગર કંઈ કાઢવામાં આવતું નથી.</string>
     <string name="junk_trashed">તાજેતરમાં ડિલીટ કરેલા ફોટા</string>
     <string name="junk_chat">ચેટ ઍપની ફાઇલો</string>
     <string name="junk_confirm_trash_note">તેમાં Android ના ટ્રેશના ફોટા પણ શામેલ છે. \'પૂર્વવત્\' તેમને પાછા લાવી શકશે નહીં.</string>
@@ -311,4 +311,72 @@
     <string name="home_card_total_free">%1$s માંથી · %2$s ખાલી</string>
     <string name="card_clean_hint">બધા સફાઈ સાધનો એક જગ્યાએ</string>
     <string name="history_total_caption">કુલ સાફ કર્યું</string>
+    <!-- Storage / file manager -->
+    <string name="storage_title">સ્ટોરેજ</string>
+    <string name="storage_browse">બ્રાઉઝ કરો</string>
+    <string name="storage_categories">શ્રેણીઓ</string>
+    <string name="storage_locations">સ્થાનો</string>
+    <string name="storage_internal">આંતરિક સ્ટોરેજ</string>
+    <string name="storage_search_hint">ફાઇલો અને ફોલ્ડર શોધો</string>
+    <string name="storage_location_used">%2$s માંથી %1$s વપરાયેલ</string>
+    <plurals name="browser_items">
+        <item quantity="one">%d આઇટમ</item>
+        <item quantity="other">%d આઇટમ</item>
+    </plurals>
+    <string name="browser_empty">આ ફોલ્ડર ખાલી છે</string>
+    <string name="category_recent">તાજેતરની</string>
+    <string name="storage_recent_all">બધી તાજેતરની ફાઇલો જુઓ</string>
+    <string name="category_downloads">ડાઉનલોડ</string>
+    <string name="category_apks">APK</string>
+    <string name="browser_category_empty">આ પ્રકારની કોઈ ફાઇલ મળી નથી</string>
+    <string name="browser_no_results">કોઈ ફાઇલ કે ફોલ્ડર મળ્યું નથી</string>
+    <string name="browser_sort_name">નામ</string>
+    <string name="browser_sort_date">ફેરફારની તારીખ</string>
+    <string name="browser_sort_size">કદ</string>
+    <string name="browser_search">શોધો</string>
+    <string name="browser_unsupported_title">આ Android વર્ઝન પર ઉપલબ્ધ નથી</string>
+    <string name="browser_unsupported_body">Android 10 ઍપ્સને બધી ફાઇલો બ્રાઉઝ કરવા દેતું નથી. ફાઇલ મેનેજર વાપરવા Android અપડેટ કરો.</string>
+    <string name="fm_copy">કૉપિ કરો</string>
+    <string name="fm_move">ખસેડો</string>
+    <string name="fm_rename">નામ બદલો</string>
+    <string name="fm_delete">કાઢી નાખો</string>
+    <string name="fm_share">શેર કરો</string>
+    <string name="fm_new_folder">નવું ફોલ્ડર</string>
+    <string name="fm_create">બનાવો</string>
+    <string name="fm_paste_here">અહીં પેસ્ટ કરો</string>
+    <plurals name="fm_paste_copy">
+        <item quantity="one">%d આઇટમ કૉપિ કરો</item>
+        <item quantity="other">%d આઇટમ કૉપિ કરો</item>
+    </plurals>
+    <plurals name="fm_paste_move">
+        <item quantity="one">%d આઇટમ ખસેડો</item>
+        <item quantity="other">%d આઇટમ ખસેડો</item>
+    </plurals>
+    <plurals name="fm_delete_title">
+        <item quantity="one">%d આઇટમ કાઢી નાખવી?</item>
+        <item quantity="other">%d આઇટમ કાઢી નાખવી?</item>
+    </plurals>
+    <string name="fm_delete_body">આ પાછું લાવી શકાશે નહીં. કાઢી નાખેલી આઇટમ બિનમાં જતી નથી, ફોનમાંથી તરત દૂર થાય છે.</string>
+    <string name="fm_name_label">નામ</string>
+    <string name="fm_name_invalid">આ નામ વાપરી શકાતું નથી</string>
+    <string name="fm_name_exists">આ નામ પહેલેથી છે</string>
+    <string name="fm_name_failed">આ નામ સેવ થઈ શક્યું નથી</string>
+    <plurals name="fm_done_copied">
+        <item quantity="one">%d આઇટમ કૉપિ થઈ</item>
+        <item quantity="other">%d આઇટમ કૉપિ થઈ</item>
+    </plurals>
+    <plurals name="fm_done_moved">
+        <item quantity="one">%d આઇટમ ખસેડાઈ</item>
+        <item quantity="other">%d આઇટમ ખસેડાઈ</item>
+    </plurals>
+    <plurals name="fm_done_deleted">
+        <item quantity="one">%d આઇટમ કાઢી નાખી</item>
+        <item quantity="other">%d આઇટમ કાઢી નાખી</item>
+    </plurals>
+    <string name="fm_done_partial">%1$d પૂર્ણ થયા, %2$d પૂર્ણ થઈ શક્યા નહીં</string>
+    <string name="fm_done_failed">આ પૂર્ણ થઈ શક્યું નથી</string>
+    <string name="fm_done_renamed">નામ બદલાયું</string>
+    <string name="fm_done_folder">ફોલ્ડર બન્યું</string>
+    <string name="fm_more">વધુ વિકલ્પો</string>
+    <string name="fm_no_app">આ ફાઇલ ખોલી શકે એવી કોઈ ઍપ નથી</string>
 </resources>

@@ -186,7 +186,6 @@ fun JunkScreen(viewModel: JunkViewModel, onBack: () -> Unit, modifier: Modifier 
                                     onToggle = { viewModel.toggle(category.kind) },
                                 )
                             }
-                            Hairline()
                         }
                         if (!s.fullScan) PartialScanCard(hasAccess, onScan = viewModel::startScan, onAllowAccess = { allowAccess() })
                     }

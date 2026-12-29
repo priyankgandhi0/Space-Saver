@@ -65,6 +65,8 @@ fun FileRow(
     enabled: Boolean = true,
 ) {
     Column(modifier.fillMaxWidth()) {
+        // Line above each row (like ActionRow), so the last row has none under it.
+        Hairline(Modifier.padding(horizontal = Dimens.ScreenGutter))
         Row(
             Modifier
                 .fillMaxWidth()
@@ -95,7 +97,6 @@ fun FileRow(
             Text(sizeText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SelectCircle(selected, enabled = enabled)
         }
-        Hairline(Modifier.padding(horizontal = Dimens.ScreenGutter))
     }
 }
 
@@ -198,6 +199,7 @@ fun AppRow(
     icon: @Composable () -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth()) {
+        Hairline()
         Row(
             Modifier
                 .fillMaxWidth()
@@ -225,7 +227,6 @@ fun AppRow(
                 )
             }
         }
-        Hairline()
     }
 }
 

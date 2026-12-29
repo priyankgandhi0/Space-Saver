@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,7 +54,6 @@ import com.app.spacesaver.navigation.Routes
 import com.app.spacesaver.ui.components.ActionRow
 import com.app.spacesaver.ui.components.CategoryBar
 import com.app.spacesaver.ui.components.CategorySegment
-import com.app.spacesaver.ui.components.Hairline
 import com.app.spacesaver.ui.components.HeroNumber
 import com.app.spacesaver.ui.components.Kicker
 import com.app.spacesaver.ui.components.PartialAccessBanner
@@ -124,7 +125,15 @@ fun HomeContent(data: HomeData, onNavigate: (String) -> Unit, modifier: Modifier
                 // Storage hero: big used size, total and free, one thin bar. Only real measurements.
                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.Xs)) {
                     Kicker(stringResource(R.string.home_storage_used))
-                    HeroNumber(size(data.summary.usedBytes))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
+                    ) {
+                        HeroNumber(size(data.summary.usedBytes), Modifier.weight(1f, fill = false))
+                        Spacer(Modifier.weight(1f))
+                        BrowseChip(onClick = { onNavigate(Routes.STORAGE) }, Modifier.padding(bottom = Dimens.Sm))
+                    }
                     Text(
                         stringResource(
                             R.string.home_card_total_free,
@@ -258,13 +267,35 @@ fun HomeContent(data: HomeData, onNavigate: (String) -> Unit, modifier: Modifier
                         onClick = { onNavigate(Routes.CLEAN) },
                         subtitle = stringResource(R.string.card_clean_hint),
                     )
-                    Hairline()
                 }
                 NativeAdCard()
                 AdFreeCard()
                 Spacer(Modifier.height(Dimens.Xl))
             }
         }
+    }
+}
+
+/** Dark pill beside the storage number that opens the Storage page (the file manager). */
+@Composable
+private fun BrowseChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier
+            .heightIn(min = Dimens.MinTouchTarget)
+            .clip(CircleShape)
+            .background(scheme.primary)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = Dimens.Lg, end = Dimens.Sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.storage_browse),
+            style = MaterialTheme.typography.labelLarge,
+            color = scheme.onPrimary,
+            maxLines = 1,
+        )
+        Icon(Icons.Rounded.ChevronRight, null, Modifier.size(20.dp), tint = scheme.onPrimary)
     }
 }
 

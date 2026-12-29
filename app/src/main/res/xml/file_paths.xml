@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lets the file manager hand one file at a time to another app (Open with, Share). Not exported:
+     only an Intent this app builds, with a one-time read grant, can use it. -->
+<paths>
+    <root-path name="storage" path="/" />
+</paths>

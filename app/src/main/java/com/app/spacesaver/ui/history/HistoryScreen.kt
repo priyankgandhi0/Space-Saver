@@ -117,7 +117,6 @@ fun HistoryScreen(onBack: () -> Unit, viewModel: HistoryViewModel = viewModel())
                     item(key = "ad") { BannerAd(Modifier.padding(top = Dimens.Sm)) }
                     item { Spacer(Modifier.height(Dimens.Sm)) }
                     items(list, key = { it.id }) { RecordRow(it) }
-                    item { Hairline() }
                 }
             }
         }

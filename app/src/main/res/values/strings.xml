@@ -302,7 +302,7 @@
     <string name="history_source_junk">Junk cleaner</string>
     <string name="junk_more" tools:ignore="PluralsCandidate">+%1$d more</string>
     <string name="files_access_title">Allow access to all files</string>
-    <string name="files_access_body">To find documents, installers and other big files anywhere on your phone, SpaceSaver needs All files access. You choose what to delete; nothing is removed without your confirmation.</string>
+    <string name="files_access_body">SpaceSaver is a file manager. To show every folder and file on your phone, and to open, copy, move, rename and delete them, it needs All files access. Your files stay on your phone and are not uploaded. Nothing is deleted without your confirmation.</string>
     <string name="junk_trashed">Deleted photos</string>
     <string name="junk_chat">Chat app files</string>
     <string name="junk_confirm_trash_note">This includes photos in Android\'s Trash. Undo can no longer bring those back.</string>
@@ -311,4 +311,72 @@
     <string name="home_card_total_free">of %1$s · %2$s free</string>
     <string name="card_clean_hint">All cleaning tools in one place</string>
     <string name="history_total_caption">Cleared in total</string>
+    <!-- Storage / file manager -->
+    <string name="storage_title">Storage</string>
+    <string name="storage_browse">Browse</string>
+    <string name="storage_categories">Categories</string>
+    <string name="storage_locations">Locations</string>
+    <string name="storage_internal">Internal storage</string>
+    <string name="storage_search_hint">Search files and folders</string>
+    <string name="storage_location_used">%1$s used of %2$s</string>
+    <plurals name="browser_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="browser_empty">This folder is empty</string>
+    <string name="category_recent">Recent</string>
+    <string name="storage_recent_all">See all recent files</string>
+    <string name="category_downloads">Downloads</string>
+    <string name="category_apks">APKs</string>
+    <string name="browser_category_empty">No files of this type found</string>
+    <string name="browser_no_results">No files or folders match</string>
+    <string name="browser_sort_name">Name</string>
+    <string name="browser_sort_date">Date modified</string>
+    <string name="browser_sort_size">Size</string>
+    <string name="browser_search">Search</string>
+    <string name="browser_unsupported_title">Not available on this Android version</string>
+    <string name="browser_unsupported_body">Android 10 does not let apps browse all files. Update Android to use the file manager.</string>
+    <string name="fm_copy">Copy</string>
+    <string name="fm_move">Move</string>
+    <string name="fm_rename">Rename</string>
+    <string name="fm_delete">Delete</string>
+    <string name="fm_share">Share</string>
+    <string name="fm_new_folder">New folder</string>
+    <string name="fm_create">Create</string>
+    <string name="fm_paste_here">Paste here</string>
+    <plurals name="fm_paste_copy">
+        <item quantity="one">Copy %d item</item>
+        <item quantity="other">Copy %d items</item>
+    </plurals>
+    <plurals name="fm_paste_move">
+        <item quantity="one">Move %d item</item>
+        <item quantity="other">Move %d items</item>
+    </plurals>
+    <plurals name="fm_delete_title">
+        <item quantity="one">Delete %d item?</item>
+        <item quantity="other">Delete %d items?</item>
+    </plurals>
+    <string name="fm_delete_body">This cannot be undone. Deleted items are removed from your phone straight away, not moved to a bin.</string>
+    <string name="fm_name_label">Name</string>
+    <string name="fm_name_invalid">This name cannot be used</string>
+    <string name="fm_name_exists">That name is already taken</string>
+    <string name="fm_name_failed">Could not save this name</string>
+    <plurals name="fm_done_copied">
+        <item quantity="one">Copied %d item</item>
+        <item quantity="other">Copied %d items</item>
+    </plurals>
+    <plurals name="fm_done_moved">
+        <item quantity="one">Moved %d item</item>
+        <item quantity="other">Moved %d items</item>
+    </plurals>
+    <plurals name="fm_done_deleted">
+        <item quantity="one">Deleted %d item</item>
+        <item quantity="other">Deleted %d items</item>
+    </plurals>
+    <string name="fm_done_partial">%1$d done, %2$d could not be completed</string>
+    <string name="fm_done_failed">This could not be completed</string>
+    <string name="fm_done_renamed">Renamed</string>
+    <string name="fm_done_folder">Folder created</string>
+    <string name="fm_more">More options</string>
+    <string name="fm_no_app">No app can open this file</string>
 </resources>

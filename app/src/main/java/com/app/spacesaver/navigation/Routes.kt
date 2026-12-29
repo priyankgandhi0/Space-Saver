@@ -9,6 +9,20 @@ object Routes {
     const val ONBOARDING = "onboarding"
     const val PERMISSION = "permission"
     const val HOME = "home"
+    const val STORAGE = "storage"
+    const val BROWSER = "browser"
+    const val BROWSER_PATH_ARG = "path"
+    const val BROWSER_SEARCH_ARG = "search"
+    const val BROWSER_CATEGORY_ARG = "category"
+    const val BROWSER_PATTERN =
+        "$BROWSER?$BROWSER_PATH_ARG={$BROWSER_PATH_ARG}&$BROWSER_SEARCH_ARG={$BROWSER_SEARCH_ARG}&$BROWSER_CATEGORY_ARG={$BROWSER_CATEGORY_ARG}"
+
+    /** The file manager, opened in the folder at [path]; [search] starts with the search field open. */
+    fun browser(path: String, search: Boolean = false) =
+        "$BROWSER?$BROWSER_PATH_ARG=${Uri.encode(path)}&$BROWSER_SEARCH_ARG=$search"
+
+    /** The file manager showing every file of one type on all storages. [type] is "photos", "videos", "audio" or "documents". */
+    fun browserCategory(type: String) = "$BROWSER?$BROWSER_CATEGORY_ARG=$type"
     const val CATEGORY_DETAIL = "category_detail"
     const val CATEGORY_ARG = "type"
     const val CATEGORY_DETAIL_PATTERN = "$CATEGORY_DETAIL/{$CATEGORY_ARG}"

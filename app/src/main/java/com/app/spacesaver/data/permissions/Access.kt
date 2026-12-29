@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Process
 import androidx.core.content.ContextCompat
 import com.app.spacesaver.data.model.MediaType
+import android.annotation.SuppressLint
 
 enum class MediaAccess {
     Full,
@@ -21,6 +22,7 @@ enum class MediaAccess {
  * Pure permission rules, separated from Android calls so they can be unit tested.
  * [sdk] is Build.VERSION.SDK_INT.
  */
+@SuppressLint("InlinedApi") // Constants are inlined strings; every use is behind an [sdk] check.
 object MediaPermissionRules {
     /** Permissions to request when the user opens a feature for [types]. */
     fun permissionsToRequest(sdk: Int, types: Set<MediaType>): List<String> = buildList {
@@ -67,12 +69,7 @@ class AccessChecker(private val context: Context) {
     /** Usage access is a special setting, not a runtime permission. */
     fun hasUsageAccess(): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        val mode = if (Build.VERSION.SDK_INT >= 29) {
-            appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
-        } else {
-            @Suppress("DEPRECATION")
-            appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
-        }
+        val mode = appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
         return mode == AppOpsManager.MODE_ALLOWED
     }
 }

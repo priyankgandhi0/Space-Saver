@@ -1,10 +1,7 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">SpaceSaver</string>
-    <string name="tagline">देखें आपके फ़ोन में क्या जगह घेर रहा है। इसे सुरक्षित तरीके से साफ़ करें।</string>
 
-    <string name="tab_home">होम</string>
     <string name="tab_clean">सफ़ाई</string>
-    <string name="tab_apps">ऐप्स</string>
     <string name="tab_settings">सेटिंग</string>
 
     <string name="ad_label">विज्ञापन</string>
@@ -18,7 +15,7 @@
     <string name="state_loading">लोड हो रहा है</string>
     <string name="storage_used_of_total">%1$s में से</string>
     <string name="storage_ring_description">%2$s में से %1$s इस्तेमाल हुआ, %3$d%% भरा</string>
-    <string name="selected_count_size">%1$d चुने गए · %2$s</string>
+    <string name="selected_count" tools:ignore="PluralsCandidate">%1$d चुने गए</string>
 
     <!-- Onboarding -->
     <string name="onboarding_1_title">देखें आपके फ़ोन में क्या जगह घेर रहा है</string>
@@ -35,13 +32,7 @@
     <string name="action_open_settings">सेटिंग खोलें</string>
 
     <!-- Home -->
-    <string name="home_title">आपकी स्टोरेज</string>
-    <string name="home_storage_percent">स्टोरेज %1$d%% भरी है</string>
-    <string name="home_free_space">%1$s खाली</string>
-    <string name="suggestion_title">देखने के लिए %1$s की बड़ी फ़ाइलें</string>
-    <string name="suggestion_body">100 MB से बड़ी %1$d फ़ाइलें। क्या हटाना है, यह आप चुनते हैं।</string>
     <string name="home_partial_access_note">सिर्फ़ आपके चुने हुए फ़ोटो और वीडियो स्कैन होते हैं।</string>
-    <string name="home_section_free_up">जगह खाली करें</string>
     <string name="home_error_title">आपकी स्टोरेज नहीं पढ़ी जा सकी</string>
     <string name="home_error_body">मापते समय कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।</string>
     <string name="home_permission_title">अपने फ़ोटो, वीडियो और ऑडियो दिखाएँ</string>
@@ -61,9 +52,10 @@
     <string name="card_folder_scan">फ़ोल्डर स्कैन करें</string>
     <string name="card_unused_apps">अनइस्तेमाल किए ऐप्स</string>
     <string name="card_large_files_empty">100 MB से बड़ी कोई फ़ाइल नहीं</string>
-    <string name="card_large_files_value">%1$d फ़ाइलें · %2$s</string>
-    <string name="card_screenshots_empty">कोई स्क्रीनशॉट नहीं मिला</string>
-    <string name="card_screenshots_value">%1$d स्क्रीनशॉट · %2$s</string>
+    <plurals name="card_large_files_value">
+        <item quantity="one">%1$d फ़ाइल · %2$s</item>
+        <item quantity="other">%1$d फ़ाइलें · %2$s</item>
+    </plurals>
     <string name="card_duplicates_hint">हू-ब-हू एक जैसी कॉपियाँ ढूँढें</string>
     <string name="card_folder_scan_hint">आपके फ़ोन की सबसे बड़ी फ़ाइलें</string>
     <string name="card_unused_apps_hint">वे ऐप्स देखें जो हाल में नहीं खोले</string>
@@ -93,13 +85,16 @@
     <string name="dup_summary">%1$s, %2$s। अतिरिक्त कॉपियाँ हटाने से %3$s खाली होगा।</string>
     <string name="dup_rule">सबसे पुरानी कॉपी मूल मानी जाती है। हर फ़ाइल की कम से कम एक कॉपी हमेशा रखी जाती है।</string>
     <string name="dup_select_extras">अतिरिक्त कॉपियाँ चुनें</string>
-    <string name="dup_kept">यह कॉपी रखी जाएगी</string>
+    <string name="dup_kept_badge">रखी जाएगी</string>
     <string name="dup_group_header">समूह %1$d · %2$s · हर एक %3$s</string>
     <string name="dup_empty_title">कोई डुप्लिकेट नहीं मिला</string>
     <string name="dup_empty_body">SpaceSaver को ऐसे कोई फ़ोटो, वीडियो या ऑडियो फ़ाइल नहीं मिले जिनकी सामग्री हू-ब-हू एक जैसी हो।</string>
     <string name="dup_error_body">डुप्लिकेट ढूँढते समय कुछ गड़बड़ हो गई।</string>
     <string name="dup_scanning_title">डुप्लिकेट ढूँढे जा रहे हैं</string>
-    <string name="dup_scanning_progress">%2$d में से %1$d फ़ाइलें जाँची गईं</string>
+    <plurals name="dup_scanning_progress">
+        <item quantity="one">%2$d में से %1$d फ़ाइल जाँची गई</item>
+        <item quantity="other">%2$d में से %1$d फ़ाइलें जाँची गईं</item>
+    </plurals>
     <string name="dup_scanning_body">सिर्फ़ वही फ़ाइलें गिनी जाती हैं जिनकी सामग्री हू-ब-हू एक जैसी हो। बड़ी लाइब्रेरी में समय लग सकता है।</string>
     <plurals name="dup_groups">
         <item quantity="one">%1$d समूह</item>
@@ -197,7 +192,10 @@
     <string name="snackbar_trashed">%1$s ट्रैश में भेजा गया</string>
     <string name="snackbar_undo">पूर्ववत करें</string>
     <string name="snackbar_restored">%1$s वापस रख दिया गया</string>
-    <string name="snackbar_restored_partial">%2$d में से %1$d फ़ाइलें वापस रखी गईं</string>
+    <plurals name="snackbar_restored_partial">
+        <item quantity="one">%2$d में से %1$d फ़ाइल वापस रखी गई</item>
+        <item quantity="other">%2$d में से %1$d फ़ाइलें वापस रखी गईं</item>
+    </plurals>
     <string name="result_cheer">बहुत बढ़िया! आपने साफ़ किया</string>
     <string name="result_trash_note">ट्रैश इन्हें 30 दिन रखता है। ट्रैश से हटने पर जगह खाली होती है।</string>
     <string name="result_failed">%1$s हटाया नहीं जा सका और अब भी आपके फ़ोन पर है।</string>
@@ -209,7 +207,6 @@
     <string name="history_title">इतिहास</string>
     <string name="history_empty_title">अभी तक कोई सफ़ाई नहीं</string>
     <string name="history_empty_message">आपकी पूरी की गई सफ़ाइयाँ यहाँ दिखेंगी।</string>
-    <string name="history_total">कुल %1$s साफ़ किया गया</string>
     <string name="history_row_trash">%1$s · %2$s ट्रैश में भेजा गया</string>
     <string name="history_row_deleted">%1$s · %2$s डिलीट किया गया</string>
     <string name="history_clear">इतिहास साफ़ करें</string>
@@ -224,7 +221,7 @@
     <string name="settings_title">सेटिंग</string>
     <string name="settings_section_appearance">दिखावट</string>
     <string name="settings_theme">थीम</string>
-    <string name="settings_theme_system">सिस्टम डिफ़ॉल्ट</string>
+    <string name="settings_theme_system_short">सिस्टम</string>
     <string name="settings_theme_light">लाइट</string>
     <string name="settings_theme_dark">डार्क</string>
     <string name="settings_section_language">भाषा</string>
@@ -239,7 +236,6 @@
     <string name="settings_ad_privacy">विज्ञापन गोपनीयता विकल्प</string>
     <string name="settings_ad_free_title">30 मिनट बिना विज्ञापन</string>
     <string name="settings_ad_free_hint">एक छोटा वीडियो देखें और 30 मिनट के लिए विज्ञापन बंद करें। सफाई हमेशा मुफ़्त है।</string>
-    <string name="settings_ad_free_active">विज्ञापन %1$s तक बंद हैं</string>
     <string name="reminder_channel">स्टोरेज रिमाइंडर</string>
     <string name="reminder_title">स्टोरेज जाँचने का समय</string>
     <string name="reminder_text">देखें जगह खाली करने के लिए आप क्या साफ़ कर सकते हैं।</string>
@@ -257,15 +253,24 @@
     <string name="junk_title">जंक क्लीनर</string>
     <string name="junk_gauge_idle">स्कैन के लिए तैयार</string>
     <string name="junk_scanning">जंक खोजा जा रहा है</string>
-    <string name="junk_scanning_count">%1$d आइटम जाँचे गए</string>
+    <plurals name="junk_scanning_count">
+        <item quantity="one">%1$d आइटम जाँचे गए</item>
+        <item quantity="other">%1$d आइटम जाँचे गए</item>
+    </plurals>
     <string name="junk_gauge_selected">साफ़ करने के लिए चुना गया</string>
     <string name="junk_clean_action">%1$s साफ़ करें</string>
     <string name="junk_cleaning">सफ़ाई जारी है</string>
     <string name="junk_freed_so_far">अब तक %1$s खाली हुआ</string>
     <string name="junk_done_caption">खाली हुआ</string>
     <string name="junk_done_title">सब साफ़!</string>
-    <string name="junk_done_removed">%1$d आइटम हटाए गए</string>
-    <string name="junk_done_failed">%1$d आइटम हटाए नहीं जा सके और अब भी मौजूद हैं।</string>
+    <plurals name="junk_done_removed">
+        <item quantity="one">%1$d आइटम हटाए गए</item>
+        <item quantity="other">%1$d आइटम हटाए गए</item>
+    </plurals>
+    <plurals name="junk_done_failed">
+        <item quantity="one">%1$d आइटम हटाए नहीं जा सके और अब भी मौजूद हैं।</item>
+        <item quantity="other">%1$d आइटम हटाए नहीं जा सके और अब भी मौजूद हैं।</item>
+    </plurals>
     <string name="junk_scan_again">फिर से स्कैन करें</string>
     <string name="junk_error">कुछ गड़बड़ हो गई</string>
     <string name="junk_retry">फिर कोशिश करें</string>
@@ -283,7 +288,6 @@
     <string name="junk_access_now_allowed">एक्सेस मिल गई है। अपना स्टोरेज शामिल करने के लिए फिर से स्कैन करें।</string>
     <string name="junk_nothing_title">साफ़ करने को कुछ नहीं</string>
     <string name="junk_nothing_body">कोई जंक नहीं मिला। आपका फ़ोन पहले से साफ़ है।</string>
-    <string name="junk_category_empty">कुछ नहीं मिला</string>
     <string name="junk_item_count">आइटम: %1$d</string>
     <string name="junk_cache">कैश फ़ाइलें</string>
     <string name="junk_cache_hint">इस ऐप का कैश और थंबनेल फ़ोल्डर। ये अपने-आप दोबारा बन जाते हैं।</string>
@@ -296,14 +300,15 @@
     <string name="card_junk">जंक क्लीनर</string>
     <string name="card_junk_hint">कैश, अस्थायी फ़ाइलें, पुराने इंस्टॉलर, खाली फ़ोल्डर</string>
     <string name="history_source_junk">जंक क्लीनर</string>
-    <string name="junk_more">+%1$d और</string>
+    <string name="junk_more" tools:ignore="PluralsCandidate">+%1$d और</string>
     <string name="files_access_title">सभी फ़ाइलों का एक्सेस दें</string>
     <string name="files_access_body">आपके फ़ोन में कहीं भी मौजूद दस्तावेज़, इंस्टॉलर और अन्य बड़ी फ़ाइलें ढूँढने के लिए SpaceSaver को सभी फ़ाइलों का एक्सेस चाहिए। क्या हटाना है, यह आप चुनते हैं; आपकी पुष्टि के बिना कुछ भी नहीं हटाया जाता।</string>
     <string name="junk_trashed">हाल ही में डिलीट की गई फ़ोटो</string>
     <string name="junk_chat">चैट ऐप की फ़ाइलें</string>
     <string name="junk_confirm_trash_note">इसमें Android के ट्रैश की फ़ोटो भी शामिल हैं। \'पूर्ववत करें\' उन्हें वापस नहीं ला पाएगा।</string>
     <string name="ad_free_left">विज्ञापन बंद हैं। %1$s बाकी।</string>
-    <string name="home_section_tools">और टूल</string>
     <string name="home_storage_used">इस्तेमाल हुई जगह</string>
     <string name="home_card_total_free">%1$s में से · %2$s खाली</string>
+    <string name="card_clean_hint">सभी सफ़ाई टूल एक जगह</string>
+    <string name="history_total_caption">कुल साफ़ किया गया</string>
 </resources>

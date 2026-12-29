@@ -20,6 +20,7 @@ import com.app.spacesaver.data.AppPreferences
 import com.app.spacesaver.data.ThemeMode
 import com.app.spacesaver.navigation.AppNavHost
 import com.app.spacesaver.ui.theme.SpaceSaverTheme
+import android.graphics.Color
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,13 +42,13 @@ class MainActivity : ComponentActivity() {
                 DisposableEffect(dark) {
                     enableEdgeToEdge(
                         statusBarStyle = SystemBarStyle.auto(
-                            android.graphics.Color.TRANSPARENT,
-                            android.graphics.Color.TRANSPARENT,
+                            Color.TRANSPARENT,
+                            Color.TRANSPARENT,
                             detectDarkMode = { dark },
                         ),
                         navigationBarStyle = SystemBarStyle.auto(
-                            android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF),
-                            android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b),
+                            Color.argb(0xe6, 0xFF, 0xFF, 0xFF),
+                            Color.argb(0x80, 0x1b, 0x1b, 0x1b),
                             detectDarkMode = { dark },
                         ),
                     )

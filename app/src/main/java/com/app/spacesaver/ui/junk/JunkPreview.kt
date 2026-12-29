@@ -35,6 +35,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import android.provider.MediaStore
 
 private val IMAGE_EXT = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic")
 private val VIDEO_EXT = setOf("mp4", "mkv", "3gp", "webm", "mov")
@@ -127,4 +128,4 @@ private fun decodeImage(file: File, target: Int): Bitmap? {
 @Suppress("DEPRECATION")
 private fun videoFrame(file: File): Bitmap? =
     if (Build.VERSION.SDK_INT >= 29) ThumbnailUtils.createVideoThumbnail(file, Size(160, 160), null)
-    else ThumbnailUtils.createVideoThumbnail(file.path, android.provider.MediaStore.Images.Thumbnails.MINI_KIND)
+    else ThumbnailUtils.createVideoThumbnail(file.path, MediaStore.Images.Thumbnails.MINI_KIND)

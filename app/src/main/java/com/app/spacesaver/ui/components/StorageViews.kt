@@ -114,25 +114,37 @@ data class CategorySegment(
     val onClick: (() -> Unit)? = null,
 )
 
-/** Segmented bar plus legend. Every colour is paired with a text label. */
+/**
+ * Thin segmented bar plus legend. Every colour is paired with a text label. [freeBytes] adds an empty track at the
+ * end so the bar reads as the whole disk; pass 0 to fill the bar with the segments only.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CategoryBar(segments: List<CategorySegment>, modifier: Modifier = Modifier) {
-    val total = segments.sumOf { it.bytes }.coerceAtLeast(1L)
+fun CategoryBar(segments: List<CategorySegment>, modifier: Modifier = Modifier, freeBytes: Long = 0L) {
+    val total = (segments.sumOf { it.bytes } + freeBytes.coerceAtLeast(0L)).coerceAtLeast(1L)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.Md)) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(12.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .height(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             segments.filter { it.bytes > 0 }.forEach { s ->
                 Box(
                     Modifier
                         .weight(s.bytes.toFloat() / total)
-                        .height(12.dp)
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(3.dp))
                         .background(s.color),
+                )
+            }
+            if (freeBytes > 0) {
+                Box(
+                    Modifier
+                        .weight(freeBytes.toFloat() / total)
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(AppTheme.extra.track),
                 )
             }
         }
@@ -155,7 +167,7 @@ fun CategoryBar(segments: List<CategorySegment>, modifier: Modifier = Modifier) 
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier
-                        .size(10.dp)
+                        .size(8.dp)
                         .clip(CircleShape)
                         .background(s.color))
                     Text(

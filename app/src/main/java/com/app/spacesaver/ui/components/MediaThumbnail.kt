@@ -33,7 +33,7 @@ fun MediaThumbnail(item: MediaItem, modifier: Modifier = Modifier) {
         value = if (Build.VERSION.SDK_INT >= 29) {
             withContext(Dispatchers.IO) {
                 try {
-                    context.contentResolver.loadThumbnail(item.uri, Size(160, 160), null).asImageBitmap()
+                    context.contentResolver.loadThumbnail(item.uri, Size(320, 320), null).asImageBitmap()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {

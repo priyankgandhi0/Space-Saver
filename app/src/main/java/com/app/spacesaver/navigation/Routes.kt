@@ -1,12 +1,7 @@
 package com.app.spacesaver.navigation
 
-import androidx.annotation.StringRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.ui.graphics.vector.ImageVector
-import com.app.spacesaver.R
+import android.net.Uri
+
 
 /** One constant per screen in docs/DESIGN_SPEC.md section 6. */
 object Routes {
@@ -34,18 +29,8 @@ object Routes {
     const val APP_DETAIL_ARG = "packageName"
     const val APP_DETAIL_PATTERN = "$APP_DETAIL/{$APP_DETAIL_ARG}"
 
-    fun appDetail(packageName: String) = "$APP_DETAIL/${android.net.Uri.encode(packageName)}"
+    fun appDetail(packageName: String) = "$APP_DETAIL/${Uri.encode(packageName)}"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
     const val LEGAL = "legal"
-}
-
-enum class BottomTab(
-    val route: String,
-    @StringRes val label: Int,
-    val icon: ImageVector,
-) {
-    Home(Routes.HOME, R.string.tab_home, Icons.Rounded.Home),
-    Apps(Routes.APPS, R.string.tab_apps, Icons.Rounded.Apps),
-    Settings(Routes.SETTINGS, R.string.tab_settings, Icons.Rounded.Settings),
 }

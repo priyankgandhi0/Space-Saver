@@ -1,10 +1,7 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">SpaceSaver</string>
-    <string name="tagline">See what\'s filling your phone. Clear it safely.</string>
 
-    <string name="tab_home">Home</string>
     <string name="tab_clean">Clean</string>
-    <string name="tab_apps">Apps</string>
     <string name="tab_settings">Settings</string>
 
     <string name="ad_label">Ad</string>
@@ -18,7 +15,7 @@
     <string name="state_loading">Loading</string>
     <string name="storage_used_of_total">of %1$s</string>
     <string name="storage_ring_description">%1$s used of %2$s, %3$d%% full</string>
-    <string name="selected_count_size">%1$d selected · %2$s</string>
+    <string name="selected_count" tools:ignore="PluralsCandidate">%1$d selected</string>
 
     <!-- Onboarding -->
     <string name="onboarding_1_title">See what\'s filling your phone</string>
@@ -35,13 +32,7 @@
     <string name="action_open_settings">Open settings</string>
 
     <!-- Home -->
-    <string name="home_title">Your storage</string>
-    <string name="home_storage_percent">Storage is %1$d%% full</string>
-    <string name="home_free_space">%1$s free</string>
-    <string name="suggestion_title">%1$s of large files to review</string>
-    <string name="suggestion_body">%1$d files over 100 MB. You choose what to remove.</string>
     <string name="home_partial_access_note">Only the photos and videos you selected are scanned.</string>
-    <string name="home_section_free_up">Free up space</string>
     <string name="home_error_title">Couldn\'t read your storage</string>
     <string name="home_error_body">Something went wrong while measuring. Please try again.</string>
     <string name="home_permission_title">Show your photos, videos and audio</string>
@@ -61,9 +52,10 @@
     <string name="card_folder_scan">Scan a folder</string>
     <string name="card_unused_apps">Unused apps</string>
     <string name="card_large_files_empty">No files over 100 MB</string>
-    <string name="card_large_files_value">%1$d files · %2$s</string>
-    <string name="card_screenshots_empty">No screenshots found</string>
-    <string name="card_screenshots_value">%1$d screenshots · %2$s</string>
+    <plurals name="card_large_files_value">
+        <item quantity="one">%1$d file · %2$s</item>
+        <item quantity="other">%1$d files · %2$s</item>
+    </plurals>
     <string name="card_duplicates_hint">Find exact copies</string>
     <string name="card_folder_scan_hint">The biggest files on your phone</string>
     <string name="card_unused_apps_hint">Review apps you haven\'t opened lately</string>
@@ -93,13 +85,16 @@
     <string name="dup_summary">%1$s, %2$s. Removing the extras frees %3$s.</string>
     <string name="dup_rule">The oldest copy is the original. At least one copy of every file is always kept.</string>
     <string name="dup_select_extras">Select extra copies</string>
-    <string name="dup_kept">This copy is kept</string>
+    <string name="dup_kept_badge">Kept</string>
     <string name="dup_group_header">Group %1$d · %2$s · %3$s each</string>
     <string name="dup_empty_title">No duplicates found</string>
     <string name="dup_empty_body">SpaceSaver found no photos, videos or audio files with exactly the same content.</string>
     <string name="dup_error_body">Something went wrong while looking for duplicates.</string>
     <string name="dup_scanning_title">Looking for duplicates</string>
-    <string name="dup_scanning_progress">Checked %1$d of %2$d files</string>
+    <plurals name="dup_scanning_progress">
+        <item quantity="one">Checked %1$d of %2$d file</item>
+        <item quantity="other">Checked %1$d of %2$d files</item>
+    </plurals>
     <string name="dup_scanning_body">Only files with exactly the same content count. Large libraries can take a while.</string>
     <plurals name="dup_groups">
         <item quantity="one">%1$d group</item>
@@ -197,7 +192,10 @@
     <string name="snackbar_trashed">%1$s moved to Trash</string>
     <string name="snackbar_undo">Undo</string>
     <string name="snackbar_restored">%1$s put back</string>
-    <string name="snackbar_restored_partial">%1$d of %2$d files put back</string>
+    <plurals name="snackbar_restored_partial">
+        <item quantity="one">%1$d of %2$d file put back</item>
+        <item quantity="other">%1$d of %2$d files put back</item>
+    </plurals>
     <string name="result_cheer">Nice work! You cleared out</string>
     <string name="result_trash_note">Trash keeps them for 30 days. Space is freed when they are removed from Trash.</string>
     <string name="result_failed">%1$s could not be removed and are still on your phone.</string>
@@ -209,7 +207,6 @@
     <string name="history_title">History</string>
     <string name="history_empty_title">No cleanups yet</string>
     <string name="history_empty_message">Cleanups you finish will show up here.</string>
-    <string name="history_total">%1$s cleared in total</string>
     <string name="history_row_trash">%1$s · %2$s moved to Trash</string>
     <string name="history_row_deleted">%1$s · %2$s deleted</string>
     <string name="history_clear">Clear history</string>
@@ -224,7 +221,7 @@
     <string name="settings_title">Settings</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
-    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_system_short">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_section_language">Language</string>
@@ -239,7 +236,6 @@
     <string name="settings_ad_privacy">Ad privacy choices</string>
     <string name="settings_ad_free_title">Ad-free for 30 minutes</string>
     <string name="settings_ad_free_hint">Watch one short video to turn ads off for 30 minutes. Cleaning is always free.</string>
-    <string name="settings_ad_free_active">Ads are off until %1$s</string>
     <string name="reminder_channel">Storage reminders</string>
     <string name="reminder_title">Time for a storage check</string>
     <string name="reminder_text">See what you can clear to free up space.</string>
@@ -257,15 +253,24 @@
     <string name="junk_title">Junk cleaner</string>
     <string name="junk_gauge_idle">Ready to scan</string>
     <string name="junk_scanning">Looking for junk</string>
-    <string name="junk_scanning_count">Checked %1$d items</string>
+    <plurals name="junk_scanning_count">
+        <item quantity="one">Checked %1$d item</item>
+        <item quantity="other">Checked %1$d items</item>
+    </plurals>
     <string name="junk_gauge_selected">Selected to clean</string>
     <string name="junk_clean_action">Clean up %1$s</string>
     <string name="junk_cleaning">Cleaning</string>
     <string name="junk_freed_so_far">%1$s freed so far</string>
     <string name="junk_done_caption">Freed</string>
     <string name="junk_done_title">All clean!</string>
-    <string name="junk_done_removed">%1$d items removed</string>
-    <string name="junk_done_failed">%1$d items could not be removed and are still there.</string>
+    <plurals name="junk_done_removed">
+        <item quantity="one">%1$d item removed</item>
+        <item quantity="other">%1$d items removed</item>
+    </plurals>
+    <plurals name="junk_done_failed">
+        <item quantity="one">%1$d item could not be removed and is still there.</item>
+        <item quantity="other">%1$d items could not be removed and are still there.</item>
+    </plurals>
     <string name="junk_scan_again">Scan again</string>
     <string name="junk_error">Something went wrong</string>
     <string name="junk_retry">Try again</string>
@@ -283,7 +288,6 @@
     <string name="junk_access_now_allowed">Access is allowed. Scan again to include your storage.</string>
     <string name="junk_nothing_title">Nothing to clean</string>
     <string name="junk_nothing_body">No junk found. Your phone is already tidy.</string>
-    <string name="junk_category_empty">Nothing found</string>
     <string name="junk_item_count">Items: %1$d</string>
     <string name="junk_cache">Cache files</string>
     <string name="junk_cache_hint">This app\'s cache and thumbnail folders. They are rebuilt automatically.</string>
@@ -296,14 +300,15 @@
     <string name="card_junk">Junk cleaner</string>
     <string name="card_junk_hint">Cache, temp files, old installers, empty folders</string>
     <string name="history_source_junk">Junk cleaner</string>
-    <string name="junk_more">+%1$d more</string>
+    <string name="junk_more" tools:ignore="PluralsCandidate">+%1$d more</string>
     <string name="files_access_title">Allow access to all files</string>
     <string name="files_access_body">To find documents, installers and other big files anywhere on your phone, SpaceSaver needs All files access. You choose what to delete; nothing is removed without your confirmation.</string>
     <string name="junk_trashed">Deleted photos</string>
     <string name="junk_chat">Chat app files</string>
     <string name="junk_confirm_trash_note">This includes photos in Android\'s Trash. Undo can no longer bring those back.</string>
     <string name="ad_free_left">Ads are off. %1$s left.</string>
-    <string name="home_section_tools">More tools</string>
     <string name="home_storage_used">Storage used</string>
     <string name="home_card_total_free">of %1$s · %2$s free</string>
+    <string name="card_clean_hint">All cleaning tools in one place</string>
+    <string name="history_total_caption">Cleared in total</string>
 </resources>

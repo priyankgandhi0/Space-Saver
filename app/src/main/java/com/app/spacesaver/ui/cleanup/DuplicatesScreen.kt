@@ -24,12 +24,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.spacesaver.R
+import com.app.spacesaver.ads.BannerAd
 import com.app.spacesaver.data.model.DuplicateGroup
 import com.app.spacesaver.data.model.MediaType
 import com.app.spacesaver.data.model.canSelect
 import com.app.spacesaver.data.model.key
 import com.app.spacesaver.data.model.totalBytes
-import com.app.spacesaver.ui.components.FileRow
+import com.app.spacesaver.ui.components.MediaTile
+import com.app.spacesaver.ui.components.TileRow
 import com.app.spacesaver.ui.components.MediaThumbnail
 import com.app.spacesaver.ui.components.SelectMorePhotosAction
 import com.app.spacesaver.ui.components.ScreenHeader
@@ -63,7 +65,7 @@ fun DuplicatesScreen(
     val unknownDate = stringResource(R.string.unknown_date)
 
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        ScreenHeader(stringResource(R.string.dup_title), onBack) { SelectMorePhotosAction() }
+        ScreenHeader(stringResource(R.string.dup_title), onBack, Modifier.padding(horizontal = Dimens.Xs)) { SelectMorePhotosAction() }
         when (val s = state) {
             FileListState.Loading -> Scanning(progress) {
                 viewModel.cancelScan()
@@ -104,6 +106,8 @@ fun DuplicatesScreen(
                         // Everything above the groups scrolls with them, so the list stays reachable in landscape.
                         item(key = "header") {
                             Column {
+                                // At the very top of the list, away from checkboxes and Review.
+                                BannerAd(Modifier.padding(horizontal = Dimens.ScreenGutter))
                                 Column(
                                     Modifier.fillMaxWidth().padding(horizontal = Dimens.ScreenGutter),
                                     verticalArrangement = Arrangement.spacedBy(Dimens.Xs),
@@ -143,25 +147,22 @@ fun DuplicatesScreen(
                         }
                         shown.forEachIndexed { index, group ->
                             item(key = "h-$index-${group.keeper.type}-${group.keeper.id}") { GroupHeader(index + 1, group) }
-                            items(group.items, key = { "${it.type}-${it.id}" }) { item ->
-                                val ticked = selection.isSelected(item.key)
-                                // The last copy left unticked cannot be ticked.
-                                val locked = !ticked && !selection.canSelect(group, item.key)
-                                val dateText = if (locked) {
-                                    stringResource(R.string.dup_kept)
-                                } else {
-                                    item.dateText(dateFormat, unknownDate)
+                            items(group.items.chunked(3), key = { "r-${it.first().type}-${it.first().id}" }) { rowItems ->
+                                TileRow(rowItems) { item ->
+                                    val ticked = selection.isSelected(item.key)
+                                    // The last copy left unticked cannot be ticked.
+                                    val locked = !ticked && !selection.canSelect(group, item.key)
+                                    MediaTile(
+                                        name = item.name,
+                                        date = item.dateText(dateFormat, unknownDate),
+                                        sizeText = formatSize(context, item.sizeBytes),
+                                        selected = ticked,
+                                        onSelectedChange = { viewModel.toggle(item) },
+                                        badge = if (locked) stringResource(R.string.dup_kept_badge) else null,
+                                        enabled = !locked,
+                                        thumbnail = { MediaThumbnail(item) },
+                                    )
                                 }
-                                FileRow(
-                                    name = item.name,
-                                    folder = item.folder,
-                                    date = dateText,
-                                    sizeText = formatSize(context, item.sizeBytes),
-                                    selected = ticked,
-                                    onSelectedChange = { viewModel.toggle(item) },
-                                    thumbnail = { MediaThumbnail(item) },
-                                    enabled = !locked,
-                                )
                             }
                         }
                     }
@@ -189,10 +190,10 @@ private fun GroupHeader(number: Int, group: DuplicateGroup) {
             number,
             pluralStringResource(R.plurals.dup_copies, group.items.size, group.items.size),
             formatSize(context, group.keeper.sizeBytes),
-        ),
+        ).uppercase(),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Sm),
+        modifier = Modifier.padding(start = Dimens.ScreenGutter, end = Dimens.ScreenGutter, top = Dimens.Lg, bottom = Dimens.Xs),
     )
 }
 

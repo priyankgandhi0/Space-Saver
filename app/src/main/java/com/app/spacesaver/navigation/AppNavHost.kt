@@ -13,19 +13,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import com.app.spacesaver.R
 import com.app.spacesaver.data.model.MediaItem
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,15 +26,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.app.spacesaver.ads.AdsManager
 import com.app.spacesaver.data.AppPreferences
@@ -72,6 +60,8 @@ import com.app.spacesaver.ui.history.HistoryScreen
 import com.app.spacesaver.ui.settings.LegalScreen
 import com.app.spacesaver.ui.settings.SettingsScreen
 import kotlinx.coroutines.launch
+import com.app.spacesaver.data.permissions.JunkAccess
+import android.Manifest
 
 /** Features that read media and so need access first. */
 private val mediaRoutes = setOf(Routes.LARGE_FILES, Routes.DUPLICATES, Routes.SCREENSHOTS)
@@ -79,11 +69,6 @@ private val mediaRoutes = setOf(Routes.LARGE_FILES, Routes.DUPLICATES, Routes.SC
 @Composable
 fun AppNavHost(navController: NavHostController = rememberNavController()) {
     val context = LocalContext.current
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val destination = backStackEntry?.destination
-    val showBottomBar = BottomTab.entries.any { tab ->
-        destination?.hierarchy?.any { it.route == tab.route } == true
-    }
     val access = remember { AccessChecker(context) }
     // Shared by Large files, Review and Result so the selection carries across them.
     val cleanup: CleanupViewModel = viewModel()
@@ -106,7 +91,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     back == items.size -> resources.getString(
                         R.string.snackbar_restored, resources.getQuantityString(R.plurals.files_count, back, back),
                     )
-                    else -> resources.getString(R.string.snackbar_restored_partial, back, items.size)
+                    else -> resources.getQuantityString(R.plurals.snackbar_restored_partial, items.size, back, items.size)
                 }
                 if (text != null) snackbarHost.showSnackbar(text)
             }
@@ -139,54 +124,14 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         navController.navigateTo(if (needsAccess) Routes.PERMISSION else route)
     }
 
+    // No bottom bar: Home opens everything. Settings opens from the gear on Home, Apps from its Unused apps row.
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHost) },
-        bottomBar = {
-            if (showBottomBar) {
-                // Four labels do not fit at 200% font scale, so only the bar's labels are capped at 130%.
-                val density = LocalDensity.current
-                CompositionLocalProvider(
-                    LocalDensity provides Density(density.density, fontScale = density.fontScale.coerceAtMost(1.3f)),
-                ) {
-                NavigationBar {
-                    BottomTab.entries.forEach { tab ->
-                        NavigationBarItem(
-                            selected = destination?.hierarchy?.any { it.route == tab.route } == true,
-                            onClick = {
-                                // Tabs keep their own state.
-                                navController.navigate(tab.route) {
-                                    popUpTo(Routes.HOME) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(stringResource(tab.label)) },
-                        )
-                    }
-                }
-                }
-            }
-        },
     ) { padding ->
         NavHost(
             navController = navController,
             startDestination = Routes.SPLASH,
-            // Result draws its hero behind the status bar, so it does not take the top inset here.
-            modifier = Modifier.padding(
-                if (destination?.route == Routes.RESULT) {
-                    val dir = LocalLayoutDirection.current
-                    PaddingValues(
-                        start = padding.calculateLeftPadding(dir),
-                        end = padding.calculateRightPadding(dir),
-                        bottom = padding.calculateBottomPadding(),
-                    )
-                } else {
-                    padding
-                },
-            ),
+            modifier = Modifier.padding(padding),
         ) {
             composable(Routes.SPLASH) {
                 val prefs = remember { AppPreferences(context) }
@@ -202,7 +147,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 OnboardingScreen(onFinished = {
                     scope.launch {
                         prefs.setOnboardingDone()
-                        val askFiles = com.app.spacesaver.data.permissions.JunkAccess.let { it.fullScanPossible() && !it.granted(context) }
+                        val askFiles = JunkAccess.let { it.fullScanPossible() && !it.granted(context) }
                         navController.navigate(if (askFiles) Routes.FILES_ACCESS else Routes.HOME) {
                             popUpTo(Routes.ONBOARDING) { inclusive = true }
                         }
@@ -210,7 +155,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 })
             }
             composable(Routes.FILES_ACCESS) {
-                val filesAccess = com.app.spacesaver.data.permissions.JunkAccess
+                val filesAccess = JunkAccess
                 var closed by remember { mutableStateOf(false) }
                 fun goHome() {
                     if (!closed) {
@@ -226,7 +171,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 PermissionScreen(
                     onAllow = {
                         if (filesAccess.usesSettingsScreen()) filesAccess.openSettings(context)
-                        else launcher.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        else launcher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
                     },
                     onNotNow = { goHome() },
                     deniedBefore = false,
@@ -334,6 +279,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 AppsScreen(
                     viewModel = appsViewModel,
                     onOpenApp = { pkg -> navController.navigate(Routes.appDetail(pkg)) },
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable(
@@ -374,6 +320,7 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             }
             composable(Routes.SETTINGS) {
                 SettingsScreen(
+                    onBack = { navController.popBackStack() },
                     onOpenHistory = { navController.navigate(Routes.HISTORY) },
                     onOpenLegal = { navController.navigate(Routes.LEGAL) },
                 )
@@ -385,13 +332,6 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
 }
 
 private fun NavHostController.navigateTo(route: String) {
-    val isTab = BottomTab.entries.any { it.route == route }
-    navigate(route) {
-        if (isTab) {
-            // Tabs keep their own state, and Back from a tab returns to Home.
-            popUpTo(Routes.HOME) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
-    }
+    // Single top, so a double tap on a row or the gear cannot stack the same screen twice.
+    navigate(route) { launchSingleTop = true }
 }

@@ -15,6 +15,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +35,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -38,7 +47,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.app.spacesaver.R
 import com.app.spacesaver.data.history.CleanupRecord
 import com.app.spacesaver.data.history.HistoryRepository
-import com.app.spacesaver.ui.components.AppCard
+import com.app.spacesaver.ui.components.Hairline
+import com.app.spacesaver.ui.components.HeroNumber
+import com.app.spacesaver.ui.components.IconChip
+import com.app.spacesaver.ui.components.Kicker
 import com.app.spacesaver.ui.components.ScreenHeader
 import com.app.spacesaver.ui.components.formatSize
 import com.app.spacesaver.ui.theme.Dimens
@@ -93,19 +105,19 @@ fun HistoryScreen(onBack: () -> Unit, viewModel: HistoryViewModel = viewModel())
             else -> {
                 val context = LocalContext.current
                 LazyColumn(
-                    contentPadding = PaddingValues(horizontal = Dimens.ScreenGutter, vertical = Dimens.Sm),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.Sm),
+                    contentPadding = PaddingValues(start = Dimens.ScreenGutter, end = Dimens.ScreenGutter, bottom = Dimens.Xl),
                 ) {
                     item {
                         // Only trashed bytes can still be restored, but both were removed from the normal listing.
-                        Text(
-                            stringResource(R.string.history_total, formatSize(context, list.sumOf { it.bytes })),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(bottom = Dimens.Xs),
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(Dimens.Xs)) {
+                            Kicker(stringResource(R.string.history_total_caption), Modifier.padding(top = Dimens.Xs))
+                            HeroNumber(formatSize(context, list.sumOf { it.bytes }), numberStyle = MaterialTheme.typography.displayMedium)
+                        }
                     }
-                    item(key = "ad") { BannerAd() }
+                    item(key = "ad") { BannerAd(Modifier.padding(top = Dimens.Sm)) }
+                    item { Spacer(Modifier.height(Dimens.Sm)) }
                     items(list, key = { it.id }) { RecordRow(it) }
+                    item { Hairline() }
                 }
             }
         }
@@ -122,7 +134,7 @@ fun HistoryScreen(onBack: () -> Unit, viewModel: HistoryViewModel = viewModel())
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClear = false }) { Text(stringResource(android.R.string.cancel)) }
+                TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -142,14 +154,31 @@ private fun RecordRow(record: CleanupRecord) {
         context, record.timestampMillis,
         DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
     )
-    AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(Dimens.Lg), verticalArrangement = Arrangement.spacedBy(Dimens.Xs)) {
-            Text(sourceLabel(record.source), style = MaterialTheme.typography.titleMedium)
-            Text(outcome, style = MaterialTheme.typography.bodyMedium)
-            Text(whenText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.fillMaxWidth()) {
+        Hairline()
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = Dimens.Md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
+        ) {
+            IconChip(sourceIcon(record.source))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(sourceLabel(record.source), style = MaterialTheme.typography.titleMedium)
+                Text(outcome, style = MaterialTheme.typography.bodyMedium)
+                Text(whenText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
+
+@Composable
+private fun sourceIcon(source: String): Painter = painterResource(when (source) {
+    "Duplicates" -> R.drawable.ic_duplicate_media
+    "Screenshots" -> R.drawable.ic_screenshot
+    "FolderScan" -> R.drawable.ic_scan_a_folder
+    "Junk" -> R.drawable.ic_junk_cleaner
+    else -> R.drawable.ic_large_files
+})
 
 @Composable
 private fun sourceLabel(source: String): String = stringResource(

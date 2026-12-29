@@ -15,7 +15,11 @@ object Dimens {
     val ScreenGutter = 20.dp
     val CardRadius = 20.dp
     val ButtonRadius = 16.dp
+    /** Fully rounded (pill) primary buttons: half of [ButtonHeight]. */
+    val PillRadius = 27.dp
     val ButtonHeight = 54.dp
+    /** Rounded-square chip behind a row icon. */
+    val IconChip = 38.dp
     val MinTouchTarget = 48.dp
     val IconSize = 24.dp
     val RingSize = 200.dp

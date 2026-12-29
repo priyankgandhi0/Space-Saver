@@ -67,6 +67,9 @@ import com.app.spacesaver.ads.AdsManager
 import com.app.spacesaver.ads.NativeAdCard
 import com.app.spacesaver.data.model.CleanupResult
 import com.app.spacesaver.data.model.totalBytes
+import androidx.compose.foundation.border
+import com.app.spacesaver.ui.components.HeroNumber
+import com.app.spacesaver.ui.components.Kicker
 import com.app.spacesaver.ui.components.PrimaryButton
 import com.app.spacesaver.ui.theme.Dimens
 
@@ -77,18 +80,9 @@ import com.app.spacesaver.ui.theme.Dimens
 @Composable
 fun ResultScreen(viewModel: CleanupViewModel, onDone: () -> Unit, modifier: Modifier = Modifier) {
     val result by viewModel.result.collectAsStateWithLifecycle()
-    // The hero is dark purple in both themes, so the status bar icons stay white here.
-    val view = androidx.compose.ui.platform.LocalView.current
-    androidx.compose.runtime.DisposableEffect(view) {
-        val window = (view.context as? android.app.Activity)?.window
-        val controls = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
-        val before = controls?.isAppearanceLightStatusBars
-        controls?.isAppearanceLightStatusBars = false
-        onDispose { if (before != null) controls.isAppearanceLightStatusBars = before }
-    }
     // Load the interstitial now so it is ready when the user taps Done. Only after a real cleanup.
     val context = LocalContext.current
-    androidx.compose.runtime.LaunchedEffect(result?.removed?.isNotEmpty()) {
+    LaunchedEffect(result?.removed?.isNotEmpty()) {
         if (result?.removed?.isNotEmpty() == true) AdsManager.preloadInterstitial(context)
     }
     ResultContent(result, onDone, modifier)
@@ -198,60 +192,40 @@ private fun SuccessContent(
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
-                .background(Brush.verticalGradient(listOf(extra.heroStart, extra.heroEnd)))
-                // The gradient runs under the status bar; the content stays below it.
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(Dimens.ScreenGutter),
+                .padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Lg),
             verticalArrangement = Arrangement.spacedBy(Dimens.Md, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // The packed grid clears, then fades out as the check pops in over the same spot.
-            Box(Modifier.fillMaxWidth().height(230.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
                 PackedGrid(
                     sizes = sizes,
                     t = grid.value,
                     seed = seed,
-                    color = extra.onHero,
+                    color = extra.accent,
                     modifier = Modifier.fillMaxSize().graphicsLayer { alpha = (1f - pop.value * 1.5f).coerceIn(0f, 1f) },
                 )
                 Box(
                     Modifier
-                        .size(112.dp)
+                        .size(88.dp)
                         .scale(pop.value)
-                        .clip(CircleShape)
-                        .background(extra.onHero.copy(alpha = 0.2f)),
+                        .border(1.6.dp, MaterialTheme.colorScheme.onSurface, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        Modifier.size(76.dp).clip(CircleShape).background(extra.onHero),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Rounded.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(44.dp),
-                            tint = extra.heroEnd,
-                        )
-                    }
+                    Icon(
+                        Icons.Rounded.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(40.dp),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
             }
-            Spacer(Modifier.height(Dimens.Sm))
+            Kicker(title)
+            HeroNumber(formatSize(context, shownBytes))
             Text(
-                stringResource(R.string.result_cheer),
-                style = MaterialTheme.typography.titleLarge,
-                color = extra.onHero.copy(alpha = 0.9f),
-            )
-            Text(
-                formatSize(context, shownBytes),
-                style = MaterialTheme.typography.displayLarge,
-                color = extra.onHero,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                "$title · $count",
-                style = MaterialTheme.typography.titleMedium,
-                color = extra.onHero.copy(alpha = 0.9f),
+                "${stringResource(R.string.result_cheer)} $count",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
         }
@@ -262,13 +236,10 @@ private fun SuccessContent(
             note?.let {
                 Text(
                     it,
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(Dimens.Md),
+                    Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
             }
             failedText?.let { Text(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }

@@ -6,23 +6,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.TaskAlt
-import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,12 +25,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.app.spacesaver.R
+import com.app.spacesaver.ui.components.IconChip
+import com.app.spacesaver.ui.components.Kicker
 import com.app.spacesaver.ui.components.LogoMark
 import com.app.spacesaver.ui.components.PrimaryButton
 import com.app.spacesaver.ui.components.SecondaryButton
@@ -50,29 +45,29 @@ fun SplashScreen(modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.primary),
+            .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Dimens.Lg)) {
             LogoMark(
-                background = MaterialTheme.colorScheme.onPrimary,
-                bars = MaterialTheme.colorScheme.primary,
-                size = 112.dp,
+                background = MaterialTheme.colorScheme.primary,
+                bars = MaterialTheme.colorScheme.onPrimary,
+                size = 104.dp,
             )
             Text(
                 stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = MaterialTheme.colorScheme.onBackground,
             )
         }
     }
 }
 
-private data class IntroPage(val icon: ImageVector, val title: Int, val body: Int)
+private data class IntroPage(val title: Int, val body: Int)
 
 private val pages = listOf(
-    IntroPage(Icons.Rounded.Visibility, R.string.onboarding_1_title, R.string.onboarding_1_body),
-    IntroPage(Icons.Rounded.TaskAlt, R.string.onboarding_2_title, R.string.onboarding_2_body),
+    IntroPage(R.string.onboarding_1_title, R.string.onboarding_1_body),
+    IntroPage(R.string.onboarding_2_title, R.string.onboarding_2_body),
 )
 
 /** Two pages: what it does; you approve every deletion. */
@@ -89,7 +84,16 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier) {
             .padding(horizontal = Dimens.ScreenGutter),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        Row(
+            Modifier.fillMaxWidth().widthIn(max = Dimens.ContentMaxWidth),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LogoMark(
+                background = MaterialTheme.colorScheme.primary,
+                bars = MaterialTheme.colorScheme.onPrimary,
+                size = 32.dp,
+            )
             if (!last) TextButton(onClick = onFinished) { Text(stringResource(R.string.action_skip)) }
             else Spacer(Modifier.height(48.dp))
         }
@@ -99,42 +103,33 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier) {
                 Modifier
                     .fillMaxSize()
                     .widthIn(max = Dimens.ContentMaxWidth),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.Start,
+                verticalArrangement = Arrangement.Bottom,
             ) {
-                Box(
-                    Modifier
-                        .size(160.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(page.icon, null, Modifier.size(72.dp), tint = MaterialTheme.colorScheme.primary)
-                }
-                Spacer(Modifier.height(Dimens.Xxxl))
-                Text(
-                    stringResource(page.title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    textAlign = TextAlign.Center,
-                )
+                Kicker("%02d / %02d".format(index + 1, pages.size))
                 Spacer(Modifier.height(Dimens.Md))
                 Text(
-                    stringResource(page.body),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+                    stringResource(page.title),
+                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 42.sp, lineHeight = 46.sp, letterSpacing = (-1.5).sp),
                 )
+                Spacer(Modifier.height(Dimens.Lg))
+                Text(
+                    stringResource(page.body),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 24.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(Dimens.Xxl))
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Sm), modifier = Modifier.padding(vertical = Dimens.Lg)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = Dimens.Lg)) {
             repeat(pages.size) { i ->
                 val active = i == pager.currentPage
                 Box(
                     Modifier
-                        .size(if (active) 24.dp else 8.dp, 8.dp)
+                        .size(22.dp, 4.dp)
                         .clip(CircleShape)
                         .background(
-                            if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                         ),
                 )
             }
@@ -173,30 +168,20 @@ fun PermissionScreen(
             Modifier
                 .weight(1f)
                 .widthIn(max = Dimens.ContentMaxWidth),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.Bottom,
         ) {
-            Box(
-                Modifier
-                    .size(120.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Rounded.Lock, null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
-            }
-            Spacer(Modifier.height(Dimens.Xxl))
+            IconChip(Icons.Rounded.Lock, size = 52.dp)
+            Spacer(Modifier.height(Dimens.Xl))
             Text(
                 stringResource(titleRes ?: if (deniedBefore) R.string.permission_denied_title else R.string.permission_title),
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = (-1.2).sp),
             )
             Spacer(Modifier.height(Dimens.Md))
             Text(
                 stringResource(bodyRes ?: if (deniedBefore) R.string.permission_denied_body else R.string.permission_body),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
             )
             if (!deniedBefore && titleRes == null) {
                 Spacer(Modifier.height(Dimens.Md))
@@ -204,11 +189,11 @@ fun PermissionScreen(
                     stringResource(R.string.permission_partial_note),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
                 )
             }
+            Spacer(Modifier.height(Dimens.Xxl))
         }
-        Column(Modifier.widthIn(max = Dimens.ContentMaxWidth), verticalArrangement = Arrangement.spacedBy(Dimens.Sm)) {
+        Column(Modifier.widthIn(max = Dimens.ContentMaxWidth), verticalArrangement = Arrangement.spacedBy(Dimens.Xs)) {
             PrimaryButton(
                 text = stringResource(if (deniedBefore) R.string.action_open_settings else R.string.action_allow),
                 onClick = if (deniedBefore) onOpenSettings else onAllow,
@@ -222,6 +207,12 @@ fun PermissionScreen(
 @Composable
 private fun OnboardingPreview() {
     SpaceSaverTheme { OnboardingScreen(onFinished = {}) }
+}
+
+@Preview(showBackground = true, heightDp = 700)
+@Composable
+private fun OnboardingDarkPreview() {
+    SpaceSaverTheme(darkTheme = true) { OnboardingScreen(onFinished = {}) }
 }
 
 @Preview(showBackground = true, heightDp = 700)

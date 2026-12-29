@@ -4,23 +4,28 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Text
 import com.app.spacesaver.R
 
-/** Back arrow and title for screens that are not bottom-bar tabs. [actions] are icon buttons at the right end. */
+/**
+ * Back arrow, a small tracked-out section label in the middle and [actions] (icon buttons) at the right end.
+ * The title is the only one on the screen.
+ */
 @Composable
 fun ScreenHeader(
     title: String,
@@ -35,9 +40,18 @@ fun ScreenHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+            Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.action_back))
         }
-        Text(title, Modifier.padding(start = 4.dp).weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-        actions()
+        Text(
+            title.uppercase(),
+            Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        // Same width as the back button when empty, so the label stays centred.
+        Row(Modifier.widthIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
     }
 }

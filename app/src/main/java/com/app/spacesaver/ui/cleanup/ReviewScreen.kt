@@ -39,6 +39,8 @@ import com.app.spacesaver.data.model.key
 import com.app.spacesaver.data.model.totalBytes
 import com.app.spacesaver.ui.components.DangerButton
 import com.app.spacesaver.ui.components.FileRow
+import com.app.spacesaver.ui.components.Hairline
+import com.app.spacesaver.ui.components.Kicker
 import com.app.spacesaver.ui.components.MediaThumbnail
 import com.app.spacesaver.ui.components.ScreenHeader
 import com.app.spacesaver.ui.components.SecondaryButton
@@ -88,15 +90,12 @@ fun ReviewScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        ScreenHeader(stringResource(R.string.review_title), onBack)
+        ScreenHeader(stringResource(R.string.review_title), onBack, Modifier.padding(horizontal = Dimens.Xs))
         Column(
-            Modifier.padding(horizontal = Dimens.ScreenGutter),
+            Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Xs),
             verticalArrangement = Arrangement.spacedBy(Dimens.Xs),
         ) {
-            Text(
-                stringResource(R.string.review_summary, countText, sizeText),
-                style = MaterialTheme.typography.headlineSmall,
-            )
+            Kicker(stringResource(R.string.review_summary, countText, sizeText))
             Text(
                 stringResource(
                     when {
@@ -122,9 +121,10 @@ fun ReviewScreen(
                 )
             }
         }
+        Hairline()
         Column(
             Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Md),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Sm),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Xs),
         ) {
             if (cancelled) {
                 Text(

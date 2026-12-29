@@ -1,26 +1,26 @@
 package com.app.spacesaver.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.app.spacesaver.ui.theme.Dimens
 import com.app.spacesaver.ui.theme.SpaceSaverTheme
+import androidx.compose.foundation.layout.Column
 
-private val ButtonShape = RoundedCornerShape(Dimens.ButtonRadius)
+private val ButtonShape = RoundedCornerShape(Dimens.PillRadius)
 
 // heightIn (not height) so text still fits at 200% font scale.
 private fun Modifier.buttonSize() = fillMaxWidth().heightIn(min = Dimens.ButtonHeight)
 
+/** Solid pill in the text colour (black in light, white in dark). */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -36,6 +36,7 @@ fun PrimaryButton(
     ) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
 
+/** Quiet text button under a primary action: Cancel, Not now, Scan again. */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -43,12 +44,12 @@ fun SecondaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    OutlinedButton(
+    TextButton(
         onClick = onClick,
-        modifier = modifier.buttonSize(),
+        modifier = modifier.fillMaxWidth().heightIn(min = Dimens.MinTouchTarget),
         enabled = enabled,
         shape = ButtonShape,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
     ) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
 
@@ -76,7 +77,19 @@ fun DangerButton(
 @Composable
 private fun ButtonsPreview() {
     SpaceSaverTheme {
-        androidx.compose.foundation.layout.Column {
+        Column {
+            PrimaryButton("Review 14 files", {})
+            SecondaryButton("Not now", {})
+            DangerButton("Delete 14 files", {})
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ButtonsDarkPreview() {
+    SpaceSaverTheme(darkTheme = true) {
+        Column {
             PrimaryButton("Review 14 files", {})
             SecondaryButton("Not now", {})
             DangerButton("Delete 14 files", {})

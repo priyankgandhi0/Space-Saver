@@ -49,7 +49,6 @@ import androidx.compose.material.icons.rounded.Cached
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -77,6 +76,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -92,7 +92,9 @@ import com.app.spacesaver.data.JunkCategory
 import com.app.spacesaver.data.JunkKind
 import com.app.spacesaver.data.permissions.JunkAccess
 import com.app.spacesaver.ui.components.AppCard
+import com.app.spacesaver.ui.components.Hairline
 import com.app.spacesaver.ui.components.PrimaryButton
+import com.app.spacesaver.ui.components.SelectCircle
 import com.app.spacesaver.ui.components.ScreenHeader
 import com.app.spacesaver.ui.components.SecondaryButton
 import com.app.spacesaver.ui.components.formatSize
@@ -101,6 +103,7 @@ import com.app.spacesaver.ui.theme.Dimens
 import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
+import java.io.File
 
 private enum class GaugeMode { Idle, Scanning, Ready, Cleaning, Done }
 
@@ -120,7 +123,7 @@ fun JunkScreen(viewModel: JunkViewModel, onBack: () -> Unit, modifier: Modifier 
     val legacyPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.refreshAccess()
     }
-    val allowAccess = {
+    val allowAccess: () -> Unit = {
         if (JunkAccess.usesSettingsScreen()) JunkAccess.openSettings(context)
         else legacyPermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
     }
@@ -157,7 +160,7 @@ fun JunkScreen(viewModel: JunkViewModel, onBack: () -> Unit, modifier: Modifier 
                     val found = animatedBytes(s.foundBytes)
                     Gauge(GaugeMode.Scanning, 0f, formatSize(context, found), stringResource(R.string.junk_scanning))
                     Text(
-                        stringResource(R.string.junk_scanning_count, s.checked),
+                        pluralStringResource(R.plurals.junk_scanning_count, s.checked, s.checked),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -173,14 +176,17 @@ fun JunkScreen(viewModel: JunkViewModel, onBack: () -> Unit, modifier: Modifier 
                     if (s.scan.isEmpty) {
                         NothingFound(hasAccess = hasAccess, fullScan = s.fullScan, onScan = viewModel::startScan, onAllowAccess = { allowAccess() })
                     } else {
-                        s.scan.categories.forEachIndexed { index, category ->
-                            CategoryRow(
-                                category = category,
-                                checked = category.kind in s.selected,
-                                index = index,
-                                scanKey = s.scan,
-                                onToggle = { viewModel.toggle(category.kind) },
-                            )
+                        Column(Modifier.fillMaxWidth()) {
+                            s.scan.categories.forEachIndexed { index, category ->
+                                CategoryRow(
+                                    category = category,
+                                    checked = category.kind in s.selected,
+                                    index = index,
+                                    scanKey = s.scan,
+                                    onToggle = { viewModel.toggle(category.kind) },
+                                )
+                            }
+                            Hairline()
                         }
                         if (!s.fullScan) PartialScanCard(hasAccess, onScan = viewModel::startScan, onAllowAccess = { allowAccess() })
                     }
@@ -203,14 +209,14 @@ fun JunkScreen(viewModel: JunkViewModel, onBack: () -> Unit, modifier: Modifier 
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        stringResource(R.string.junk_done_removed, s.result.deleted),
+                        pluralStringResource(R.plurals.junk_done_removed, s.result.deleted, s.result.deleted),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
                     if (s.result.failed > 0) {
                         Text(
-                            stringResource(R.string.junk_done_failed, s.result.failed),
+                            pluralStringResource(R.plurals.junk_done_failed, s.result.failed, s.result.failed),
                             style = MaterialTheme.typography.bodyMedium,
                             color = AppTheme.extra.warning,
                             textAlign = TextAlign.Center,
@@ -242,6 +248,7 @@ fun JunkScreen(viewModel: JunkViewModel, onBack: () -> Unit, modifier: Modifier 
         }
         // Fixed at the bottom, outside the scrolling list.
         (state as? JunkState.Ready)?.takeIf { !it.scan.isEmpty }?.let { s ->
+            Hairline()
             PrimaryButton(
                 stringResource(R.string.junk_clean_action, formatSize(context, s.selectedBytes)),
                 onClick = { confirmClean = true },
@@ -375,21 +382,25 @@ private fun CategoryRow(
         delay(index * 110L)
         visible = true
     }
-    val titleRes = category.kind.texts().title
+    val kindTexts = category.kind.texts()
+    val titleRes = kindTexts.title
     val empty = category.entries.isEmpty()
     AnimatedVisibility(
         visible,
         enter = fadeIn(tween(320)) + slideInVertically(tween(380, easing = FastOutSlowInEasing)) { it / 2 },
     ) {
         var expanded by rememberSaveable(scanKey, category.kind) { mutableStateOf(false) }
-        AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth()) {
+          Hairline()
           Column {
             Row(
-                Modifier.clickable(enabled = !empty) { expanded = !expanded }.padding(horizontal = Dimens.Lg, vertical = Dimens.Xs),
+                Modifier.clickable(enabled = !empty) { expanded = !expanded }.padding(vertical = Dimens.Sm),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
             ) {
-                Text(stringResource(titleRes), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(titleRes), style = MaterialTheme.typography.titleMedium)
+                }
                 Text(
                     // Empty folders weigh nothing, so show how many there are instead of "0 B".
                     if (category.kind == JunkKind.EmptyFolders && !empty) stringResource(R.string.junk_item_count, category.count)
@@ -402,12 +413,17 @@ private fun CategoryRow(
                     Icons.Rounded.ExpandMore, null, Modifier.rotate(turn),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (empty) 0f else 1f),
                 )
-                Checkbox(checked = checked && !empty, onCheckedChange = { onToggle() }, enabled = !empty)
+                Box(
+                    Modifier
+                        .size(Dimens.MinTouchTarget)
+                        .clickable(enabled = !empty, role = Role.Checkbox, onClick = onToggle),
+                    contentAlignment = Alignment.Center,
+                ) { SelectCircle(checked && !empty, enabled = !empty) }
             }
             AnimatedVisibility(expanded && !empty) {
-                Column(Modifier.padding(start = Dimens.Lg, end = Dimens.Lg, bottom = Dimens.Md)) {
+                Column(Modifier.padding(bottom = Dimens.Md)) {
                     category.entries.sortedByDescending { it.bytes }.take(MAX_LISTED).forEach { e ->
-                        val f = java.io.File(e.path)
+                        val f = File(e.path)
                         Row(
                             Modifier.fillMaxWidth().padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -565,7 +581,7 @@ private fun Gauge(mode: GaugeMode, fraction: Float, centerText: String, caption:
         ) {
             Text(
                 centerText,
-                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.displaySmall,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
             )

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -16,20 +15,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,12 +37,12 @@ import com.app.spacesaver.R
 import com.app.spacesaver.ui.theme.Dimens
 import com.app.spacesaver.ui.theme.SpaceSaverTheme
 
-/** Card with 20dp radius, 1dp outline and no shadow. */
+/** Card with an 18dp radius, 1dp outline and no shadow. Used for ads, permission cards and other boxed content. */
 @Composable
 fun AppCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    val shape = RoundedCornerShape(Dimens.CardRadius)
+    val shape = RoundedCornerShape(18.dp)
     if (onClick != null) {
         Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors, border = border) { content() }
     } else {
@@ -52,38 +50,7 @@ fun AppCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, conten
     }
 }
 
-/** Icon, title, real reclaimable size, chevron. */
-@Composable
-fun CleanupCard(
-    icon: ImageVector,
-    title: String,
-    sizeText: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    AppCard(modifier.fillMaxWidth(), onClick) {
-        Row(
-            Modifier
-                .heightIn(min = 72.dp)
-                .padding(Dimens.Lg),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.Lg),
-        ) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(Dimens.IconSize))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    sizeText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-/** Thumbnail slot, name, folder, date, size, checkbox. Row is selectable as a whole. */
+/** Thumbnail slot, name, folder, date, size, round tick. Row is selectable as a whole. */
 @Composable
 fun FileRow(
     name: String,
@@ -97,65 +64,125 @@ fun FileRow(
     /** False for a row that cannot be ticked, e.g. the copy that is always kept. */
     enabled: Boolean = true,
 ) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = Dimens.MinTouchTarget)
-            .clickable(enabled = enabled, role = Role.Checkbox) { onSelectedChange(!selected) }
-            // Padding after clickable, so the tap area and highlight reach both screen edges.
-            .padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
-    ) {
-        Box(
+    Column(modifier.fillMaxWidth()) {
+        Row(
             Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
-        ) { thumbnail() }
-        Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOf(folder, date).filter { it.isNotBlank() }.joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+                .fillMaxWidth()
+                .heightIn(min = Dimens.MinTouchTarget)
+                .clickable(enabled = enabled, role = Role.Checkbox) { onSelectedChange(!selected) }
+                // Padding after clickable, so the tap area and highlight reach both screen edges.
+                .padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
+        ) {
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) { thumbnail() }
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    listOf(folder, date).filter { it.isNotBlank() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(sizeText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SelectCircle(selected, enabled = enabled)
         }
-        Text(sizeText, style = MaterialTheme.typography.labelLarge)
-        Checkbox(checked = selected, onCheckedChange = null, enabled = enabled)
+        Hairline(Modifier.padding(horizontal = Dimens.ScreenGutter))
     }
 }
 
-/** One cell of the 3-column grid: thumbnail slot, size badge, checkbox. */
+/**
+ * One cell of the 3-column grid: square thumbnail with a round tick and the size in its corner, then name and date
+ * under it. [badge] is a small label on the thumbnail (e.g. "Kept"). A tile with [enabled] false cannot be ticked,
+ * so it shows no tick at all.
+ */
 @Composable
-fun MediaGridItem(
+fun MediaTile(
+    name: String,
+    date: String,
     sizeText: String,
     selected: Boolean,
     onSelectedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    badge: String? = null,
+    enabled: Boolean = true,
     thumbnail: @Composable () -> Unit = {},
 ) {
-    Box(
-        modifier
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(role = Role.Checkbox) { onSelectedChange(!selected) },
-    ) {
-        thumbnail()
-        Surface(
+    Column(modifier.fillMaxWidth()) {
+        Box(
             Modifier
-                .align(Alignment.BottomStart)
-                .padding(Dimens.Xs),
-            shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.surface,
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clickable(enabled = enabled, role = Role.Checkbox) { onSelectedChange(!selected) },
+            contentAlignment = Alignment.Center,
         ) {
-            Text(sizeText, Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium)
+            thumbnail()
+            if (badge != null) {
+                Surface(
+                    Modifier.align(Alignment.BottomStart).padding(6.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                ) {
+                    Text(badge, Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            Surface(
+                Modifier.align(Alignment.BottomEnd).padding(6.dp),
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                Text(sizeText, Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium)
+            }
+            if (enabled) {
+                // A soft dark disc keeps the empty tick visible on bright pictures.
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.28f))
+                        .padding(2.dp),
+                ) { SelectCircle(selected) }
+            }
         }
-        Checkbox(selected, null, Modifier.align(Alignment.TopEnd))
+        Text(
+            name,
+            Modifier.padding(top = 6.dp),
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            date,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** A row of up to [columns] tiles; a short last row keeps the same tile width. Use as one item of a LazyColumn. */
+@Composable
+fun <T> TileRow(cells: List<T>, modifier: Modifier = Modifier, columns: Int = 3, tile: @Composable (T) -> Unit) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Xs),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.Sm),
+    ) {
+        cells.forEach { Box(Modifier.weight(1f)) { tile(it) } }
+        repeat(columns - cells.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 
@@ -170,36 +197,39 @@ fun AppRow(
     modifier: Modifier = Modifier,
     icon: @Composable () -> Unit = {},
 ) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = Dimens.MinTouchTarget)
-            .clickable(onClick = onClick)
-            .padding(vertical = Dimens.Sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
-    ) {
-        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { icon() }
-        Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                lastUsed,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = Dimens.MinTouchTarget)
+                .clickable(onClick = onClick)
+                .padding(vertical = Dimens.Md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
+        ) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { icon() }
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    lastUsed,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(appSizeText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    cacheSizeText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(appSizeText, style = MaterialTheme.typography.labelLarge)
-            Text(
-                cacheSizeText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Hairline()
     }
 }
 
-/** Sticky bottom bar: "12 selected · 1.4 GB" and the action. Hidden when nothing is selected. */
+/** Sticky bottom bar: "12 selected" over the size, and the action. Hidden when nothing is selected. */
 @Composable
 fun SelectionBar(
     count: Int,
@@ -209,18 +239,18 @@ fun SelectionBar(
     modifier: Modifier = Modifier,
 ) {
     if (count == 0) return
-    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+        Hairline()
         Row(
             Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
         ) {
-            Text(
-                stringResource(R.string.selected_count_size, count, sizeText),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            PrimaryButton(actionText, onAction, Modifier.width(160.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.selected_count, count), style = MaterialTheme.typography.labelLarge)
+                Text(sizeText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            PrimaryButton(actionText, onAction, Modifier.width(150.dp))
         }
     }
 }
@@ -229,12 +259,24 @@ fun SelectionBar(
 @Composable
 private fun RowsPreview() {
     SpaceSaverTheme {
-        Column(Modifier.padding(Dimens.ScreenGutter), verticalArrangement = Arrangement.spacedBy(Dimens.Md)) {
-            CleanupCard(Icons.Rounded.Videocam, "Large videos", "2.1 GB", {})
+        Column(Modifier.padding(Dimens.ScreenGutter)) {
+            ActionRow(painterResource(R.drawable.ic_large_files), "Large files", {}, subtitle = "14 files · 8.4 GB")
             FileRow("VID_2024.mp4", "Camera", "12 Mar 2024", "812 MB", true, {})
-            AppRow("Example", "No usage recorded", "120 MB", "34 MB", {})
+            AppRow("Example", "No usage recorded", "120 MB", "Cache 34 MB", {})
             SelectionBar(12, "1.4 GB", "Review", {})
-            Spacer(Modifier.size(1.dp))
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun RowsDarkPreview() {
+    SpaceSaverTheme(darkTheme = true) {
+        Column(Modifier.padding(Dimens.ScreenGutter)) {
+            ActionRow(painterResource(R.drawable.ic_large_files), "Large files", {}, subtitle = "14 files · 8.4 GB")
+            FileRow("VID_2024.mp4", "Camera", "12 Mar 2024", "812 MB", true, {})
+            AppRow("Example", "No usage recorded", "120 MB", "Cache 34 MB", {})
+            SelectionBar(12, "1.4 GB", "Review", {})
         }
     }
 }

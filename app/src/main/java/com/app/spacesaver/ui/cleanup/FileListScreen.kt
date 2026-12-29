@@ -21,14 +21,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
@@ -57,16 +54,22 @@ import com.app.spacesaver.data.permissions.JunkAccess
 import com.app.spacesaver.data.model.key
 import com.app.spacesaver.data.model.totalBytes
 import com.app.spacesaver.ui.components.FileRow
+import com.app.spacesaver.ui.components.MediaTile
+import com.app.spacesaver.ui.components.TileRow
 import com.app.spacesaver.ui.components.MediaThumbnail
 import com.app.spacesaver.ui.components.SelectMorePhotosAction
 import com.app.spacesaver.ui.components.PermissionCard
 import com.app.spacesaver.ui.components.ScreenHeader
+import com.app.spacesaver.ui.components.ScreenSubtitle
 import com.app.spacesaver.ui.components.SelectionBar
+import com.app.spacesaver.ui.components.TextTabs
 import com.app.spacesaver.ui.components.StateView
 import com.app.spacesaver.ui.components.ViewState
 import com.app.spacesaver.ui.theme.Dimens
 import java.text.DateFormat
 import java.util.Date
+import androidx.annotation.StringRes
+import android.Manifest
 
 /** Files over 100 MB. The user ticks what to review; nothing is ticked at the start. */
 @Composable
@@ -105,26 +108,22 @@ fun FileListScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.open(source, category) }
     val context = LocalContext.current
     // API 30+: the All files access screen in Settings; API 26-28: the storage permission dialog.
-    val requestFilesAccess = {
+    val requestFilesAccess: () -> Unit = {
         if (JunkAccess.usesSettingsScreen()) JunkAccess.openSettings(context)
-        else filesPermission.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        else filesPermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+    }
+    val titleRes = when {
+        isShots -> R.string.shots_title
+        isFolder -> R.string.folder_title
+        isCategory -> category.categoryTitle()
+        else -> R.string.large_title
     }
     Column(
         modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        ScreenHeader(
-            stringResource(
-                when {
-                    isShots -> R.string.shots_title
-                    isFolder -> R.string.folder_title
-                    isCategory -> category.categoryTitle()
-                    else -> R.string.large_title
-                },
-            ),
-            onBack,
-        ) {
+        ScreenHeader(stringResource(titleRes), onBack, Modifier.padding(horizontal = Dimens.Xs)) {
             // Photos and videos come from MediaStore, so "Select more photos" applies to every list except folder files.
             if (!isFolder && !(isCategory && category == MediaType.Other)) SelectMorePhotosAction()
         }
@@ -167,7 +166,9 @@ fun FileListScreen(
             }
         }
         val headerInList = state is FileListState.Ready && state.items.isNotEmpty()
-        if (!headerInList) folderBlock()
+        if (!headerInList) {
+            folderBlock()
+        }
         when (val s = state) {
             FileListState.Loading -> StateView(ViewState.Loading)
             FileListState.Error -> StateView(
@@ -222,12 +223,13 @@ fun FileListScreen(
                     LazyColumn(Modifier.weight(1f)) {
                         item(key = "header") {
                             Column {
-                                // Category detail only, at the very top, away from checkboxes and Review.
-                                if (isCategory) BannerAd(Modifier.padding(horizontal = Dimens.ScreenGutter))
+                                // At the very top of every list, away from checkboxes and Review.
+                                BannerAd(Modifier.padding(horizontal = Dimens.ScreenGutter))
                                 folderBlock()
 
-                    Text(
-                        stringResource(
+                    ScreenSubtitle(
+                        modifier = Modifier.padding(bottom = Dimens.Sm),
+                        text = stringResource(
                             when {
                                 isShots -> R.string.shots_subtitle
                                 isFolder -> R.string.folder_subtitle
@@ -235,21 +237,13 @@ fun FileListScreen(
                                 else -> R.string.large_subtitle
                             },
                         ),
-                        Modifier.padding(horizontal = Dimens.ScreenGutter),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (isCategory) {
-                        Row(
-                            Modifier
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Sm),
-                            horizontalArrangement = Arrangement.spacedBy(Dimens.Sm),
-                        ) {
-                            CategorySort.entries.forEach { option ->
-                                FilterChip(sort == option, { sort = option }, { Text(stringResource(option.label)) })
-                            }
-                        }
+                        TextTabs(
+                            labels = CategorySort.entries.map { stringResource(it.label) },
+                            selectedIndex = CategorySort.entries.indexOf(sort),
+                            onSelect = { sort = CategorySort.entries[it] },
+                        )
                     }
                     // Screenshots are all photos and a category screen is one kind by definition: no chips there.
                     if (!isShots && !isCategory) {
@@ -282,16 +276,31 @@ fun FileListScreen(
                     }
                             }
                         }
-                        items(visible, key = { "${it.type}-${it.id}" }) { item ->
-                            FileRow(
-                                name = item.name,
-                                folder = item.folder,
-                                date = item.dateText(dateFormat, unknownDate),
-                                sizeText = formatSize(context, item.sizeBytes),
-                                selected = selection.isSelected(item.key),
-                                onSelectedChange = { viewModel.toggle(item) },
-                                thumbnail = { MediaThumbnail(item) },
-                            )
+                        if (isShots) {
+                            items(visible.chunked(3), key = { "r-${it.first().type}-${it.first().id}" }) { rowItems ->
+                                TileRow(rowItems) { item ->
+                                    MediaTile(
+                                        name = item.name,
+                                        date = item.dateText(dateFormat, unknownDate),
+                                        sizeText = formatSize(context, item.sizeBytes),
+                                        selected = selection.isSelected(item.key),
+                                        onSelectedChange = { viewModel.toggle(item) },
+                                        thumbnail = { MediaThumbnail(item) },
+                                    )
+                                }
+                            }
+                        } else {
+                            items(visible, key = { "${it.type}-${it.id}" }) { item ->
+                                FileRow(
+                                    name = item.name,
+                                    folder = item.folder,
+                                    date = item.dateText(dateFormat, unknownDate),
+                                    sizeText = formatSize(context, item.sizeBytes),
+                                    selected = selection.isSelected(item.key),
+                                    onSelectedChange = { viewModel.toggle(item) },
+                                    thumbnail = { MediaThumbnail(item) },
+                                )
+                            }
                         }
                     }
                     SelectionBar(
@@ -310,7 +319,7 @@ fun FileListScreen(
 }
 
 /** Order of the list on the Category detail screen. */
-enum class CategorySort(@androidx.annotation.StringRes val label: Int, val comparator: Comparator<MediaItem>) {
+enum class CategorySort(@StringRes val label: Int, val comparator: Comparator<MediaItem>) {
     Largest(R.string.sort_largest, compareByDescending { it.sizeBytes }),
     Newest(R.string.sort_newest, compareByDescending { it.dateModifiedSec }),
     Oldest(R.string.sort_oldest, compareBy { it.dateModifiedSec }),
@@ -319,17 +328,12 @@ enum class CategorySort(@androidx.annotation.StringRes val label: Int, val compa
 /** "All" plus one chip per kind in [types]. [filter] null means all. */
 @Composable
 internal fun TypeFilterChips(filter: MediaType?, types: List<MediaType>, onFilter: (MediaType?) -> Unit) {
-    Row(
-        Modifier
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Sm),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.Sm),
-    ) {
-        FilterChip(filter == null, { onFilter(null) }, { Text(stringResource(R.string.filter_all)) })
-        types.forEach { type ->
-            FilterChip(filter == type, { onFilter(type) }, { Text(stringResource(type.filterLabel())) })
-        }
-    }
+    val all = listOf<MediaType?>(null) + types
+    TextTabs(
+        labels = all.map { stringResource(it?.filterLabel() ?: R.string.filter_all) },
+        selectedIndex = all.indexOf(filter).coerceAtLeast(0),
+        onSelect = { onFilter(all[it]) },
+    )
 }
 
 internal fun MediaType.categoryTitle(): Int = when (this) {

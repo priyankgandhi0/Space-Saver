@@ -1,10 +1,16 @@
 package com.app.spacesaver.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -107,11 +113,16 @@ fun AdSlot(loaded: Boolean, modifier: Modifier = Modifier, content: @Composable 
     if (!loaded) return
     AppCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(Dimens.Md)) {
+            // Small filled "AD" badge, always visible so an ad is never mistaken for app content.
             Text(
-                stringResource(R.string.ad_label),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                stringResource(R.string.ad_label).uppercase(),
+                Modifier
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant, RoundedCornerShape(4.dp))
+                    .padding(horizontal = 5.dp, vertical = 2.dp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.sp),
+                color = MaterialTheme.colorScheme.background,
             )
+            Spacer(Modifier.height(Dimens.Xs))
             content()
         }
     }

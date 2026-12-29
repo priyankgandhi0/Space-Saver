@@ -123,7 +123,13 @@ class JunkViewModel(private val app: Application) : AndroidViewModel(app) {
                 }
                 holdAtLeast(started, MIN_CLEAN_MS)
                 // Only what was really deleted is recorded and shown.
-                runCatching { HistoryRepository(app).add("Junk", result.deleted, result.freedBytes, usedTrash = false) }
+                try {
+                    HistoryRepository(app).add("Junk", result.deleted, result.freedBytes, usedTrash = false)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // The history is a convenience; failing to save it must not hide that the cleanup worked.
+                }
                 _state.value = JunkState.Done(result)
             } catch (e: CancellationException) {
                 throw e

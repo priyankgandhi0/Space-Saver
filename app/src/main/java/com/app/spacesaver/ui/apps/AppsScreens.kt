@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,8 +30,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
@@ -44,12 +41,14 @@ import com.app.spacesaver.ui.components.AppRow
 import com.app.spacesaver.ui.components.PrimaryButton
 import com.app.spacesaver.ui.components.ScreenHeader
 import com.app.spacesaver.ui.components.SecondaryButton
+import com.app.spacesaver.ui.components.TextTabs
 import com.app.spacesaver.ui.components.StateView
 import com.app.spacesaver.ui.components.ViewState
 import com.app.spacesaver.ui.components.formatSize
 import com.app.spacesaver.ui.theme.Dimens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import android.content.Context
 
 @Composable
 private fun AppIcon(packageName: String, modifier: Modifier = Modifier) {
@@ -70,18 +69,19 @@ private fun lastUsedText(app: AppInfo): String {
     return stringResource(R.string.apps_last_used, ago.toString())
 }
 
-private fun openUsageAccess(context: android.content.Context) {
+private fun openUsageAccess(context: Context) {
     context.startActivity(
         Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.fromParts("package", context.packageName, null))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
     )
 }
 
-/** Unused / Largest / Cache tabs. Every uninstall is confirmed by Android, never by this app alone. */
+/** Unused / Largest / Cache tabs. Every uninstall is confirmed by Android, never by this app alone. Opened from Home's Unused apps row. */
 @Composable
 fun AppsScreen(
     viewModel: AppsViewModel,
     onOpenApp: (String) -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -91,11 +91,7 @@ fun AppsScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
 
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Text(
-            stringResource(R.string.apps_title),
-            Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Md).semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
-        )
+        ScreenHeader(stringResource(R.string.apps_title), onBack, Modifier.padding(horizontal = Dimens.Xs))
         when (val s = state) {
             AppsState.Loading -> StateView(ViewState.Loading)
             AppsState.Error -> StateView(
@@ -114,28 +110,20 @@ fun AppsScreen(
                 ),
             )
             is AppsState.Ready -> {
-                Row(
-                    Modifier.padding(horizontal = Dimens.ScreenGutter),
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.Sm),
-                ) {
-                    AppsTab.entries.forEach { t ->
-                        FilterChip(
-                            selected = tab == t,
-                            onClick = { viewModel.setTab(t) },
-                            label = {
-                                Text(
-                                    stringResource(
-                                        when (t) {
-                                            AppsTab.Unused -> R.string.apps_tab_unused
-                                            AppsTab.Largest -> R.string.apps_tab_largest
-                                            AppsTab.Cache -> R.string.apps_tab_cache
-                                        },
-                                    ),
-                                )
+                TextTabs(
+                    labels = AppsTab.entries.map { t ->
+                        stringResource(
+                            when (t) {
+                                AppsTab.Unused -> R.string.apps_tab_unused
+                                AppsTab.Largest -> R.string.apps_tab_largest
+                                AppsTab.Cache -> R.string.apps_tab_cache
                             },
                         )
-                    }
-                }
+                    },
+                    selectedIndex = AppsTab.entries.indexOf(tab),
+                    onSelect = { viewModel.setTab(AppsTab.entries[it]) },
+                    modifier = Modifier.padding(top = Dimens.Sm),
+                )
                 Text(
                     stringResource(
                         when (tab) {

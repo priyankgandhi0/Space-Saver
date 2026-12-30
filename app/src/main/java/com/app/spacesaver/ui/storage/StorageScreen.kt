@@ -79,6 +79,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.app.spacesaver.R
 import com.app.spacesaver.ads.BannerAd
+import com.app.spacesaver.ads.NativeAdCard
 import com.app.spacesaver.data.model.MediaTotals
 import com.app.spacesaver.data.model.StorageSummary
 import com.app.spacesaver.navigation.Routes
@@ -202,6 +203,8 @@ fun StorageContent(
     val selecting = selected.isNotEmpty()
     fun size(bytes: Long): String = formatSize(context, bytes)
     val extra = AppTheme.extra
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val landscape = configuration.screenWidthDp > configuration.screenHeightDp
 
     Column(
         modifier
@@ -210,7 +213,7 @@ fun StorageContent(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier
-            .widthIn(max = Dimens.ContentMaxWidth)
+            .widthIn(max = if (landscape) 960.dp else Dimens.ContentMaxWidth)
             .weight(1f)) {
             ScreenHeader(
                 if (selecting) stringResource(R.string.selected_count, selected.size) else stringResource(R.string.storage_title),
@@ -219,7 +222,6 @@ fun StorageContent(
                 selecting = selecting,
             )
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            BannerAd(Modifier.padding(horizontal = Dimens.ScreenGutter))
 
             Column(
                 Modifier
@@ -228,7 +230,11 @@ fun StorageContent(
                     .padding(horizontal = Dimens.ScreenGutter),
                 verticalArrangement = Arrangement.spacedBy(Dimens.Md),
             ) {
+                BannerAd()
                 Spacer(Modifier.height(Dimens.Xs))
+                val primaryPath = data.locations.firstOrNull()?.root?.path
+                // Summary, search and locations; portrait stacks it above the categories, landscape puts it beside them.
+                val summaryPane: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.Xs)) {
                     Kicker(stringResource(R.string.home_storage_used))
                     HeroNumber(size(data.summary.usedBytes))
@@ -264,11 +270,15 @@ fun StorageContent(
                 }.filter { it.bytes > 0L } // No empty "0 B" entries.
                 CategoryBar(segments, freeBytes = data.summary.freeBytes)
 
-                val primaryPath = data.locations.firstOrNull()?.root?.path
+                }
+
+                val searchPane: @Composable () -> Unit = {
                 if (primaryPath != null) {
                     SearchPill(onClick = { onNavigate(Routes.browser(primaryPath, search = true)) })
                 }
+                }
 
+                val locationsPane: @Composable () -> Unit = {
                 if (data.locations.isNotEmpty()) {
                     Column(Modifier.padding(top = Dimens.Sm)) {
                         Kicker(stringResource(R.string.storage_locations), Modifier.padding(bottom = Dimens.Sm))
@@ -286,8 +296,10 @@ fun StorageContent(
                         }
                     }
                 }
+                }
 
-                Column(Modifier.padding(top = Dimens.Sm)) {
+                val categoriesPane: @Composable () -> Unit = {
+                Column(Modifier.padding(top = if (landscape) 0.dp else Dimens.Sm)) {
                     Kicker(stringResource(R.string.storage_categories), Modifier.padding(bottom = Dimens.Md))
                     // Unmeasured (no access yet) shows no size rather than "0 B"; the list screen asks for access.
                     val tiles = buildList {
@@ -313,14 +325,29 @@ fun StorageContent(
                             onNavigate(Routes.browserCategory("apks"))
                         })
                     }
-                    tiles.chunked(TILES_PER_ROW).forEachIndexed { index, rowTiles ->
-                        if (index > 0) Spacer(Modifier.height(Dimens.Md))
+                    tiles.chunked(if (landscape) 3 else TILES_PER_ROW).forEachIndexed { index, rowTiles ->
+                        if (index > 0) Spacer(Modifier.height(if (landscape) Dimens.Sm else Dimens.Md))
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Dimens.Md)) {
-                            rowTiles.forEach { CategoryTile(it, Modifier.weight(1f).fillMaxHeight()) }
-                            repeat(TILES_PER_ROW - rowTiles.size) { Spacer(Modifier.weight(1f)) }
+                            rowTiles.forEach { CategoryTile(it, Modifier.weight(1f).fillMaxHeight(), compact = landscape) }
+                            repeat((if (landscape) 3 else TILES_PER_ROW) - rowTiles.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
+                }
+                if (landscape) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.Xl)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.Md)) { summaryPane() }
+                        Column(Modifier.weight(1.2f)) { categoriesPane() }
+                    }
+                    searchPane()
+                    locationsPane()
+                } else {
+                    summaryPane()
+                    searchPane()
+                    locationsPane()
+                    categoriesPane()
+                }
+                NativeAdCard()
                 if (data.recent.isNotEmpty()) {
                     Column(Modifier.padding(top = Dimens.Lg)) {
                         Kicker(stringResource(R.string.category_recent), Modifier.padding(bottom = Dimens.Sm))
@@ -359,19 +386,19 @@ private class CategoryTileData(val icon: ImageVector, val title: String, val siz
 
 /** One category as a card: icon chip on top, then the name, then the size when it is known. Everything is centred. */
 @Composable
-private fun CategoryTile(tile: CategoryTileData, modifier: Modifier = Modifier) {
+private fun CategoryTile(tile: CategoryTileData, modifier: Modifier = Modifier, compact: Boolean = false) {
     val shape = RoundedCornerShape(20.dp)
     Column(
         modifier
             .clip(shape)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .clickable(role = Role.Button, onClick = tile.onClick)
-            .padding(horizontal = Dimens.Sm, vertical = Dimens.Lg),
+            .padding(horizontal = Dimens.Sm, vertical = if (compact) Dimens.Sm else Dimens.Lg),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Dimens.Xs),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else Dimens.Xs),
     ) {
-        IconChip(tile.icon, size = 52.dp)
-        Spacer(Modifier.height(Dimens.Sm))
+        IconChip(tile.icon, size = if (compact) 36.dp else 52.dp)
+        if (!compact) Spacer(Modifier.height(Dimens.Sm))
         Text(
             tile.title,
             style = MaterialTheme.typography.bodyLarge,
@@ -427,6 +454,12 @@ private val previewData = StorageData(
 @Composable
 private fun StoragePreview() {
     SpaceSaverTheme { StorageContent(previewData, onNavigate = {}, onBack = {}) }
+}
+
+@Preview(showBackground = true, widthDp = 800, heightDp = 360)
+@Composable
+private fun StorageLandscapePreview() {
+    SpaceSaverTheme(darkTheme = true) { StorageContent(previewData, onNavigate = {}, onBack = {}) }
 }
 
 @Preview(showBackground = true, heightDp = 900)

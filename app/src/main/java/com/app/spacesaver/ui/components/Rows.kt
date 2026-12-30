@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -171,6 +172,16 @@ fun MediaTile(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+/**
+ * How many tiles fit across: 3 on a phone held upright, more on wide windows (landscape, tablets) so a tile stays
+ * about 120 dp wide instead of growing into a huge square.
+ */
+@Composable
+fun rememberTileColumns(): Int {
+    val widthDp = LocalConfiguration.current.screenWidthDp
+    return (widthDp / 120).coerceIn(3, 8)
 }
 
 /** A row of up to [columns] tiles; a short last row keeps the same tile width. Use as one item of a LazyColumn. */

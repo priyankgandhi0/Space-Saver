@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -193,15 +194,11 @@ private fun SuccessContent(
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState()),
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Lg),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Md, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+        // Three parts so portrait stacks them and landscape puts the animation beside the text and Done.
+        val animation: @Composable () -> Unit = {
             // The packed grid clears, then fades out as the check pops in over the same spot.
-            Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(if (landscape) 180.dp else 200.dp), contentAlignment = Alignment.Center) {
                 PackedGrid(
                     sizes = sizes,
                     t = grid.value,
@@ -224,6 +221,8 @@ private fun SuccessContent(
                     )
                 }
             }
+        }
+        val summary: @Composable () -> Unit = {
             Kicker(title)
             HeroNumber(formatSize(context, shownBytes))
             Text(
@@ -233,10 +232,7 @@ private fun SuccessContent(
                 textAlign = TextAlign.Center,
             )
         }
-        Column(
-            Modifier.fillMaxWidth().padding(Dimens.ScreenGutter),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Md),
-        ) {
+        val footer: @Composable () -> Unit = {
             note?.let {
                 Text(
                     it,
@@ -248,8 +244,42 @@ private fun SuccessContent(
             }
             failedText?.let { Text(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
             PrimaryButton(stringResource(R.string.action_done), onDone)
-            // Below Done, never between the result and its button; portrait only.
-            if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT) NativeAdCard()
+        }
+        if (landscape) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Md),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Xl),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) { animation() }
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.Md),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    summary()
+                    footer()
+                }
+            }
+            // Below the result and Done, off screen until scrolled to, so it never pushes Done away.
+            Column(Modifier.fillMaxWidth().padding(horizontal = Dimens.ScreenGutter)) { NativeAdCard(compact = true) }
+        } else {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Lg),
+                verticalArrangement = Arrangement.spacedBy(Dimens.Md, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                animation()
+                summary()
+            }
+            Column(
+                Modifier.fillMaxWidth().padding(Dimens.ScreenGutter),
+                verticalArrangement = Arrangement.spacedBy(Dimens.Md),
+            ) {
+                footer()
+                // Below Done, never between the result and its button; portrait only.
+                NativeAdCard()
+            }
         }
     }
 }

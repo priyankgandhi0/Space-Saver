@@ -48,7 +48,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,6 +75,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
+import android.media.ThumbnailUtils
+import android.os.Build
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -98,6 +109,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.app.spacesaver.R
+import com.app.spacesaver.ads.BannerAd
+import com.app.spacesaver.ads.NativeAdCard
+import com.app.spacesaver.ads.rememberBannerAdHolder
+import kotlin.random.Random
+import com.app.spacesaver.ads.rememberNativeAdHolder
 import com.app.spacesaver.data.BrowserCategory
 import com.app.spacesaver.data.BrowserEntry
 import com.app.spacesaver.data.BrowserSort
@@ -280,6 +296,8 @@ fun BrowserContent(
         else -> File(state.currentPath).name
     }
     val usable = supported && state.hasAccess
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val landscape = configuration.screenWidthDp > configuration.screenHeightDp
 
     Column(
         modifier
@@ -287,8 +305,9 @@ fun BrowserContent(
             .background(MaterialTheme.colorScheme.background),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // Landscape uses the full width, like the Large files list.
         Column(Modifier
-            .widthIn(max = Dimens.ContentMaxWidth)
+            .then(if (landscape) Modifier.fillMaxWidth() else Modifier.widthIn(max = Dimens.ContentMaxWidth))
             .weight(1f)) {
             ScreenHeader(title, onBack, Modifier.padding(horizontal = Dimens.Xs), selecting = selecting) {
                 // A type list has no folder to add to and no search of its own.
@@ -342,6 +361,12 @@ private fun BrowserList(
     modifier: Modifier = Modifier,
 ) {
     val items = if (state.searching) state.results else state.entries
+    // Held out here: LazyColumn drops rows that scroll away, which would reload the ad on every scroll back.
+    val nativeHolder = rememberNativeAdHolder()
+    // An empty list has no rows to put a native ad between, so it gets a banner instead.
+    val bannerHolder = rememberBannerAdHolder()
+    // Fixed per folder and view, so the ad does not jump while scrolling or when the list updates.
+    val adSeed = remember(state.currentPath, state.category, state.searching) { Random.nextInt(0, 1000) }
     Column(modifier.fillMaxSize()) {
         if (state.searching) {
             SearchField(state.query, onQuery, Modifier.padding(horizontal = Dimens.ScreenGutter))
@@ -365,10 +390,13 @@ private fun BrowserList(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            BannerAd(Modifier.padding(horizontal = Dimens.ScreenGutter), holder = bannerHolder)
         }
         val selecting = state.selected.isNotEmpty()
         LazyColumn(Modifier.weight(1f).padding(horizontal = Dimens.ScreenGutter)) {
-            items(items, key = { it.path }) { entry ->
+            // One native ad after a random row (2nd to 8th); needs 3+ rows so it is never first or last.
+            val adAfter = if (items.size >= 3) 2 + adSeed % (minOf(items.size - 1, 8) - 1) else Int.MAX_VALUE
+            itemsIndexed(items, key = { _, it -> it.path }) { index, entry ->
                 BrowserRow(
                     entry = entry,
                     showFolder = state.searching,
@@ -377,7 +405,10 @@ private fun BrowserList(
                     onClick = { actions.onRowClick(entry) },
                     onLongClick = { actions.onRowLongClick(entry) },
                 )
+                if (index == adAfter - 1) NativeAdCard(holder = nativeHolder, compact = true)
             }
+            // Too few rows for a native ad between them: a banner under the rows instead.
+            if (items.size in 1..2) item { BannerAd(holder = bannerHolder) }
             if (items.isNotEmpty()) item { Spacer(Modifier.height(Dimens.Xl)) }
         }
     }
@@ -678,7 +709,7 @@ internal fun BrowserRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
         ) {
-            IconChip(iconFor(entry))
+            FileThumb(entry)
             Column(Modifier.weight(1f)) {
                 Text(entry.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
@@ -694,6 +725,59 @@ internal fun BrowserRow(
                 entry.isDirectory -> Icon(painterResource(R.drawable.ic_back), null, Modifier.size(20.dp).rotate(180f))
             }
         }
+    }
+}
+
+/** A loaded picture, or null when the file has none (cached so scrolling back does not decode again). */
+private class Thumb(val bitmap: ImageBitmap?)
+
+private val thumbCache = android.util.LruCache<String, Thumb>(300)
+
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
+private fun loadThumb(entry: BrowserEntry): ImageBitmap? {
+    val file = File(entry.path)
+    val size = android.util.Size(192, 192)
+    return try {
+        when {
+            entry.mimeType.startsWith("image/") -> ThumbnailUtils.createImageThumbnail(file, size, null)
+            entry.mimeType.startsWith("video/") -> ThumbnailUtils.createVideoThumbnail(file, size, null)
+            // Embedded cover art; throws when the file has none.
+            else -> ThumbnailUtils.createAudioThumbnail(file, size, null)
+        }.asImageBitmap()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+}
+
+/** Picture preview for photos and videos and cover art for audio; the type icon when there is none. */
+@Composable
+private fun FileThumb(entry: BrowserEntry) {
+    val previewable = !entry.isDirectory &&
+        (entry.mimeType.startsWith("image/") || entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/"))
+    if (!previewable || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || LocalInspectionMode.current) {
+        IconChip(iconFor(entry))
+        return
+    }
+    val key = "${entry.path}|${entry.modifiedMs}"
+    val bitmap by produceState(thumbCache.get(key)?.bitmap, key) {
+        if (thumbCache.get(key) == null) {
+            val loaded = withContext(Dispatchers.IO) { loadThumb(entry) }
+            thumbCache.put(key, Thumb(loaded))
+            value = loaded
+        }
+    }
+    val shown = bitmap
+    if (shown != null) {
+        Image(
+            shown,
+            contentDescription = null,
+            modifier = Modifier.size(Dimens.IconChip).clip(RoundedCornerShape(12.dp)),
+            contentScale = ContentScale.Crop,
+        )
+    } else {
+        IconChip(iconFor(entry))
     }
 }
 

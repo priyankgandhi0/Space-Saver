@@ -59,6 +59,7 @@ import com.app.spacesaver.ui.components.SelectionBar
 import com.app.spacesaver.ui.components.StateView
 import com.app.spacesaver.ui.components.TextTabs
 import com.app.spacesaver.ui.components.TileRow
+import com.app.spacesaver.ui.components.rememberTileColumns
 import com.app.spacesaver.ui.components.ViewState
 import com.app.spacesaver.ui.components.formatSize
 import com.app.spacesaver.ui.theme.Dimens
@@ -151,6 +152,7 @@ private fun FileListContent(
     modifier: Modifier = Modifier,
 ) {
     val isShots = source == CleanupSource.Screenshots
+    val tileColumns = rememberTileColumns()
     val isFolder = source == CleanupSource.FolderScan
     val isCategory = source == CleanupSource.Category
     // The files-access card matters for documents (they need All files access) but not for photos, videos or audio.
@@ -169,7 +171,15 @@ private fun FileListContent(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        ScreenHeader(stringResource(titleRes), onBack, Modifier.padding(horizontal = Dimens.Xs)) {
+        // While files are ticked, the back arrow becomes an X that unticks them (same as the storage screens).
+        val readyItems = (state as? FileListState.Ready)?.items.orEmpty()
+        val selecting = selection.pick(readyItems).isNotEmpty()
+        ScreenHeader(
+            stringResource(titleRes),
+            if (selecting) ({ onClear(readyItems) }) else onBack,
+            Modifier.padding(horizontal = Dimens.Xs),
+            selecting = selecting,
+        ) {
             // Photos and videos come from MediaStore, so "Select more photos" applies to every list except folder files.
             if (!isFolder && !(isCategory && category == MediaType.Other)) SelectMorePhotosAction()
         }
@@ -347,9 +357,9 @@ private fun FileListContent(
                         }
                         if (isShots) {
                             items(
-                                visible.chunked(3),
+                                visible.chunked(tileColumns),
                                 key = { "r-${it.first().type}-${it.first().id}" }) { rowItems ->
-                                TileRow(rowItems) { item ->
+                                TileRow(rowItems, columns = tileColumns) { item ->
                                     MediaTile(
                                         name = item.name,
                                         date = item.dateText(dateFormat, unknownDate),

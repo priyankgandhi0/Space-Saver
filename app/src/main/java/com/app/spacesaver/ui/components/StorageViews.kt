@@ -171,7 +171,7 @@ fun CategoryBar(segments: List<CategorySegment>, modifier: Modifier = Modifier, 
                         .clip(CircleShape)
                         .background(s.color))
                     Text(
-                        "  ${s.label} · ${s.sizeText}",
+                        "  ${s.label}  ${s.sizeText}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

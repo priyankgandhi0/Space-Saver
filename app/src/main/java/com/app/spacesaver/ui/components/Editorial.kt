@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.app.spacesaver.R
@@ -108,6 +109,9 @@ fun ActionRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     trailing: String? = null,
+    /** Rows that sit side by side use the same [minHeight] and [subtitleMaxLines] so they all come out the same size. */
+    minHeight: Dp = 64.dp,
+    subtitleMaxLines: Int = Int.MAX_VALUE,
 ) {
     Column(modifier.fillMaxWidth()) {
         Hairline()
@@ -115,7 +119,7 @@ fun ActionRow(
             Modifier
                 .fillMaxWidth()
                 .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = 64.dp)
+                .heightIn(min = minHeight)
                 .padding(vertical = Dimens.Sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
@@ -124,7 +128,13 @@ fun ActionRow(
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 if (subtitle != null) {
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = subtitleMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             if (trailing != null) {

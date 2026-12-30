@@ -7,6 +7,8 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -28,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -137,67 +140,98 @@ private fun ReviewContent(
     val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
     val unknownDate = stringResource(R.string.unknown_date)
 
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
-        ScreenHeader(stringResource(R.string.review_title), onBack, Modifier.padding(horizontal = Dimens.Xs))
-        Column(
-            Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Xs),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Xs),
-        ) {
-            Kicker(stringResource(R.string.review_summary, countText, sizeText))
+    val noteText = stringResource(
+        when {
+            trashOnly -> R.string.review_note_trash
+            usesTrash -> R.string.review_note_mixed
+            else -> R.string.review_note_delete
+        },
+    )
+    val actionText = if (trashOnly) {
+        pluralStringResource(R.plurals.review_action_trash, count, count)
+    } else {
+        pluralStringResource(R.plurals.review_action_delete, count, count)
+    }
+    val status: @Composable () -> Unit = {
+        if (cancelled) {
             Text(
-                stringResource(
-                    when {
-                        trashOnly -> R.string.review_note_trash
-                        usesTrash -> R.string.review_note_mixed
-                        else -> R.string.review_note_delete
-                    },
-                ),
+                stringResource(R.string.review_cancelled),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        LazyColumn(Modifier.weight(1f).padding(vertical = Dimens.Sm)) {
-            items(selected, key = { "${it.type}-${it.id}" }) { item ->
-                FileRow(
-                    name = item.name,
-                    folder = item.folder,
-                    date = item.dateText(dateFormat, unknownDate),
-                    sizeText = formatSize(context, item.sizeBytes),
-                    selected = selection.isSelected(item.key),
-                    onSelectedChange = { onToggle(item) },
-                    thumbnail = { MediaThumbnail(item) },
-                )
-            }
+        if (busy) {
+            Text(stringResource(R.string.review_working), style = MaterialTheme.typography.bodyLarge)
         }
-        Hairline()
-        Column(
-            Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Md),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Xs),
-        ) {
-            if (cancelled) {
-                Text(
-                    stringResource(R.string.review_cancelled),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+    }
+
+    BoxWithConstraints(
+        modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        // Wider than tall: too short for the summary and two stacked buttons around a list.
+        val landscape = maxWidth > maxHeight
+        Column(Modifier.fillMaxSize()) {
+            ScreenHeader(stringResource(R.string.review_title), onBack, Modifier.padding(horizontal = Dimens.Xs))
+            if (landscape) {
+                // Summary and note share one line; Cancel and the main action share one bar under the list.
+                Row(
+                    Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
+                ) {
+                    Kicker(stringResource(R.string.review_summary, countText, sizeText))
+                    Text(
+                        noteText,
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                    )
+                }
+            } else {
+                Column(
+                    Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Xs),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.Xs),
+                ) {
+                    Kicker(stringResource(R.string.review_summary, countText, sizeText))
+                    Text(
+                        noteText,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            if (busy) {
-                Text(stringResource(R.string.review_working), style = MaterialTheme.typography.bodyLarge)
+            LazyColumn(Modifier.weight(1f).padding(vertical = Dimens.Sm)) {
+                items(selected, key = { "${it.type}-${it.id}" }) { item ->
+                    FileRow(
+                        name = item.name,
+                        folder = item.folder,
+                        date = item.dateText(dateFormat, unknownDate),
+                        sizeText = formatSize(context, item.sizeBytes),
+                        selected = selection.isSelected(item.key),
+                        onSelectedChange = { onToggle(item) },
+                        thumbnail = { MediaThumbnail(item) },
+                    )
+                }
             }
-            DangerButton(
-                text = if (trashOnly) {
-                    pluralStringResource(R.plurals.review_action_trash, count, count)
+            Hairline()
+            Column(
+                Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = if (landscape) Dimens.Sm else Dimens.Md),
+                verticalArrangement = Arrangement.spacedBy(Dimens.Xs),
+            ) {
+                status()
+                if (landscape) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Md), verticalAlignment = Alignment.CenterVertically) {
+                        SecondaryButton(stringResource(R.string.action_cancel), onBack, Modifier.weight(1f), enabled = !busy)
+                        DangerButton(actionText, onDelete, Modifier.weight(1f), enabled = count > 0 && !busy)
+                    }
                 } else {
-                    pluralStringResource(R.plurals.review_action_delete, count, count)
-                },
-                onClick = onDelete,
-                enabled = count > 0 && !busy,
-            )
-            SecondaryButton(stringResource(R.string.action_cancel), onBack, enabled = !busy)
+                    DangerButton(actionText, onDelete, enabled = count > 0 && !busy)
+                    SecondaryButton(stringResource(R.string.action_cancel), onBack, enabled = !busy)
+                }
+            }
         }
     }
 
@@ -267,4 +301,10 @@ private fun ReviewScreenDarkPreview() {
 @Composable
 private fun ReviewScreenWorkingPreview() {
     SpaceSaverTheme { ReviewPreviewContent(busy = true) }
+}
+
+@Preview(showBackground = true, widthDp = 800, heightDp = 360)
+@Composable
+private fun ReviewScreenLandscapePreview() {
+    SpaceSaverTheme(darkTheme = true) { ReviewPreviewContent() }
 }

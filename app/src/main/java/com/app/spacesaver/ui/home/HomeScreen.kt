@@ -1,9 +1,11 @@
 package com.app.spacesaver.ui.home
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -93,183 +95,211 @@ fun HomeScreen(
 /**
  * Title and the Settings gear stay at the top with the banner under them; the rest scrolls. The native ad and the
  * Ad-free card are the last items of the scroll, below all real content.
+ *
+ * In landscape (wider than tall) the storage summary sits on the left and the six tools in two columns on the
+ * right, so they fit the short screen without scrolling; the native ad and Ad-free card follow underneath.
  */
 @Composable
 fun HomeContent(data: HomeData, onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
+    BoxWithConstraints(
+        modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        val landscape = maxWidth > maxHeight
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier
+                    .widthIn(max = if (landscape) LandscapeContentMaxWidth else Dimens.ContentMaxWidth)
+                    .weight(1f),
+            ) {
+                HomeTopBar(onOpenSettings = { onNavigate(Routes.SETTINGS) })
+        
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = Dimens.ScreenGutter),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.Md),
+                ) {
+                    BannerAd()
+            Spacer(Modifier.height(Dimens.Xs))
+                    if (landscape) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.Xl)) {
+                            StorageSection(data, onNavigate, landscape = true, Modifier.weight(1f))
+                            ToolsSection(data, onNavigate, columns = 2, Modifier.weight(1.4f))
+                        }
+                    } else {
+                        StorageSection(data, onNavigate, landscape = false)
+                        ToolsSection(data, onNavigate, columns = 1, Modifier.padding(top = Dimens.Sm))
+                    }
+                    NativeAdCard()
+                    AdFreeCard()
+                    Spacer(Modifier.height(Dimens.Xl))
+                }
+            }
+        }
+    }
+}
+
+private val LandscapeContentMaxWidth = 960.dp
+
+/**
+ * Storage hero: big used size, total and free, one thin bar with its legend, then the access notes. Only real
+ * measurements. [landscape] uses a smaller number so the block stays short.
+ */
+@Composable
+private fun StorageSection(
+    data: HomeData,
+    onNavigate: (String) -> Unit,
+    landscape: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     fun size(bytes: Long): String = formatSize(context, bytes)
     val extra = AppTheme.extra
     val noAccess = data.mediaAccess == MediaAccess.None
 
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Column(Modifier
-            .widthIn(max = Dimens.ContentMaxWidth)
-            .weight(1f)) {
-            HomeTopBar(onOpenSettings = { onNavigate(Routes.SETTINGS) })
-            BannerAd(Modifier.padding(horizontal = Dimens.ScreenGutter))
-
-            Column(
-                Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Dimens.ScreenGutter),
-                verticalArrangement = Arrangement.spacedBy(Dimens.Md),
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.Md)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Dimens.Xs)) {
+            Kicker(stringResource(R.string.home_storage_used))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
             ) {
-                Spacer(Modifier.height(Dimens.Xs))
-                // Storage hero: big used size, total and free, one thin bar. Only real measurements.
-                Column(verticalArrangement = Arrangement.spacedBy(Dimens.Xs)) {
-                    Kicker(stringResource(R.string.home_storage_used))
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
-                    ) {
-                        HeroNumber(size(data.summary.usedBytes), Modifier.weight(1f, fill = false))
-                        Spacer(Modifier.weight(1f))
-                        BrowseChip(onClick = { onNavigate(Routes.STORAGE) }, Modifier.padding(bottom = Dimens.Sm))
-                    }
-                    Text(
-                        stringResource(
-                            R.string.home_card_total_free,
-                            size(data.summary.totalBytes),
-                            size(data.summary.freeBytes),
-                        ),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                val segments = buildList {
-                    data.appsBytes?.let {
-                        add(
-                            CategorySegment(
-                                stringResource(R.string.category_apps),
-                                size(it),
-                                it,
-                                extra.chartApps
-                            )
-                        )
-                    }
-                    data.media?.let { m ->
-                        add(
-                            CategorySegment(
-                                stringResource(R.string.category_videos),
-                                size(m.videosBytes),
-                                m.videosBytes,
-                                extra.chartVideos,
-                            ) { onNavigate(Routes.categoryDetail("videos")) },
-                        )
-                        add(
-                            CategorySegment(
-                                stringResource(R.string.category_photos),
-                                size(m.photosBytes),
-                                m.photosBytes,
-                                extra.chartPhotos,
-                            ) { onNavigate(Routes.categoryDetail("photos")) },
-                        )
-                        add(
-                            CategorySegment(
-                                stringResource(R.string.category_audio),
-                                size(m.audioBytes),
-                                m.audioBytes,
-                                extra.chartAudio,
-                            ) { onNavigate(Routes.categoryDetail("audio")) },
-                        )
-                    }
-                    data.documentsBytes?.let {
-                        add(
-                            CategorySegment(
-                                stringResource(R.string.category_documents),
-                                size(it),
-                                it,
-                                extra.chartDocuments,
-                            ) { onNavigate(Routes.categoryDetail("documents")) },
-                        )
-                    }
-                    // "Other" only means something once other categories are measured.
-                    val otherLabel = when {
-                        data.media == null && data.appsBytes == null -> R.string.category_used
-                        data.appsBytes == null -> R.string.category_other_unmeasured_apps
-                        else -> R.string.category_other
-                    }
-                    add(
-                        CategorySegment(
-                            stringResource(otherLabel),
-                            size(data.otherBytes),
-                            data.otherBytes,
-                            extra.chartOther
-                        )
-                    )
-                }.filter { it.bytes > 0L } // No empty "0 B" entries.
-                CategoryBar(segments, freeBytes = data.summary.freeBytes)
-                // Checks photos and videos itself. Not gated on the overall level, which reads Full
-                // as soon as audio alone is fully allowed, even when photos are partial.
-                PartialAccessBanner()
+                // The number takes all the room the chip leaves, so the chip sits at the right edge.
+                HeroNumber(
+                    size(data.summary.usedBytes),
+                    Modifier.weight(1f),
+                    numberStyle = if (landscape) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displayLarge,
+                )
+                BrowseChip(onClick = { onNavigate(Routes.STORAGE) }, Modifier.padding(bottom = Dimens.Sm))
+            }
+            Text(
+                stringResource(
+                    R.string.home_card_total_free,
+                    size(data.summary.totalBytes),
+                    size(data.summary.freeBytes),
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        val segments = buildList {
+            data.appsBytes?.let {
+                add(CategorySegment(stringResource(R.string.category_apps), size(it), it, extra.chartApps))
+            }
+            data.media?.let { m ->
+                add(
+                    CategorySegment(
+                        stringResource(R.string.category_videos),
+                        size(m.videosBytes),
+                        m.videosBytes,
+                        extra.chartVideos,
+                    ) { onNavigate(Routes.categoryDetail("videos")) },
+                )
+                add(
+                    CategorySegment(
+                        stringResource(R.string.category_photos),
+                        size(m.photosBytes),
+                        m.photosBytes,
+                        extra.chartPhotos,
+                    ) { onNavigate(Routes.categoryDetail("photos")) },
+                )
+                add(
+                    CategorySegment(
+                        stringResource(R.string.category_audio),
+                        size(m.audioBytes),
+                        m.audioBytes,
+                        extra.chartAudio,
+                    ) { onNavigate(Routes.categoryDetail("audio")) },
+                )
+            }
+            data.documentsBytes?.let {
+                add(
+                    CategorySegment(
+                        stringResource(R.string.category_documents),
+                        size(it),
+                        it,
+                        extra.chartDocuments,
+                    ) { onNavigate(Routes.categoryDetail("documents")) },
+                )
+            }
+            // "Other" only means something once other categories are measured.
+            val otherLabel = when {
+                data.media == null && data.appsBytes == null -> R.string.category_used
+                data.appsBytes == null -> R.string.category_other_unmeasured_apps
+                else -> R.string.category_other
+            }
+            add(CategorySegment(stringResource(otherLabel), size(data.otherBytes), data.otherBytes, extra.chartOther))
+        }.filter { it.bytes > 0L } // No empty "0 B" entries.
+        CategoryBar(segments, freeBytes = data.summary.freeBytes)
+        // Checks photos and videos itself. Not gated on the overall level, which reads Full
+        // as soon as audio alone is fully allowed, even when photos are partial.
+        PartialAccessBanner()
 
-                var permissionCardDismissed by rememberSaveable { mutableStateOf(false) }
-                if (noAccess && !permissionCardDismissed) {
-                    PermissionCard(
-                        title = stringResource(R.string.home_permission_title),
-                        reason = stringResource(R.string.home_permission_body),
-                        onAllow = { onNavigate(Routes.PERMISSION) },
-                        onNotNow = { permissionCardDismissed = true },
-                    )
-                }
+        var permissionCardDismissed by rememberSaveable { mutableStateOf(false) }
+        if (noAccess && !permissionCardDismissed) {
+            PermissionCard(
+                title = stringResource(R.string.home_permission_title),
+                reason = stringResource(R.string.home_permission_body),
+                onAllow = { onNavigate(Routes.PERMISSION) },
+                onNotNow = { permissionCardDismissed = true },
+            )
+        }
+    }
+}
 
-                Column(Modifier.padding(top = Dimens.Sm)) {
-                    val needsAccess = stringResource(R.string.card_needs_access)
+private class Tool(@DrawableRes val icon: Int, val title: String, val subtitle: String, val route: String)
+
+/** The six tools: one column of rows in portrait, [columns] = 2 fills row by row across two columns. */
+@Composable
+private fun ToolsSection(
+    data: HomeData,
+    onNavigate: (String) -> Unit,
+    columns: Int,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val needsAccess = stringResource(R.string.card_needs_access)
+    val large = data.large
+    val tools = listOf(
+        Tool(R.drawable.ic_junk_cleaner, stringResource(R.string.card_junk), stringResource(R.string.card_junk_hint), Routes.JUNK),
+        Tool(
+            R.drawable.ic_large_files,
+            stringResource(R.string.card_large_files),
+            when {
+                large == null -> needsAccess
+                large.count == 0 -> stringResource(R.string.card_large_files_empty)
+                else -> pluralStringResource(
+                    R.plurals.card_large_files_value,
+                    large.count,
+                    large.count,
+                    formatSize(context, large.bytes),
+                )
+            },
+            Routes.LARGE_FILES,
+        ),
+        Tool(R.drawable.ic_duplicate_media, stringResource(R.string.card_duplicates), stringResource(R.string.card_duplicates_hint), Routes.DUPLICATES),
+        Tool(R.drawable.ic_unused_apps, stringResource(R.string.card_unused_apps), stringResource(R.string.card_unused_apps_hint), Routes.APPS),
+        Tool(R.drawable.ic_scan_a_folder, stringResource(R.string.card_folder_scan), stringResource(R.string.card_folder_scan_hint), Routes.FOLDER_SCAN),
+        Tool(R.drawable.ic_clean, stringResource(R.string.tab_clean), stringResource(R.string.card_clean_hint), Routes.CLEAN),
+    )
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.Lg)) {
+        repeat(columns) { column ->
+            Column(Modifier.weight(1f)) {
+                tools.filterIndexed { index, _ -> index % columns == column }.forEach { tool ->
                     ActionRow(
-                        painterResource(R.drawable.ic_junk_cleaner),
-                        stringResource(R.string.card_junk),
-                        onClick = { onNavigate(Routes.JUNK) },
-                        subtitle = stringResource(R.string.card_junk_hint),
-                    )
-                    ActionRow(
-                        painterResource(R.drawable.ic_large_files),
-                        stringResource(R.string.card_large_files),
-                        onClick = { onNavigate(Routes.LARGE_FILES) },
-                        subtitle = when {
-                            data.large == null -> needsAccess
-                            data.large.count == 0 -> stringResource(R.string.card_large_files_empty)
-                            else -> pluralStringResource(
-                                R.plurals.card_large_files_value,
-                                data.large.count,
-                                data.large.count,
-                                size(data.large.bytes)
-                            )
-                        },
-                    )
-                    ActionRow(
-                        painterResource(R.drawable.ic_duplicate_media),
-                        stringResource(R.string.card_duplicates),
-                        onClick = { onNavigate(Routes.DUPLICATES) },
-                        subtitle = stringResource(R.string.card_duplicates_hint),
-                    )
-                    ActionRow(
-                        painterResource(R.drawable.ic_unused_apps),
-                        stringResource(R.string.card_unused_apps),
-                        onClick = { onNavigate(Routes.APPS) },
-                        subtitle = stringResource(R.string.card_unused_apps_hint),
-                    )
-                    ActionRow(
-                        painterResource(R.drawable.ic_scan_a_folder),
-                        stringResource(R.string.card_folder_scan),
-                        onClick = { onNavigate(Routes.FOLDER_SCAN) },
-                        subtitle = stringResource(R.string.card_folder_scan_hint),
-                    )
-                    ActionRow(
-                        painterResource(R.drawable.ic_clean), stringResource(R.string.tab_clean),
-                        onClick = { onNavigate(Routes.CLEAN) },
-                        subtitle = stringResource(R.string.card_clean_hint),
+                        painterResource(tool.icon),
+                        tool.title,
+                        onClick = { onNavigate(tool.route) },
+                        subtitle = tool.subtitle,
+                        // Side by side in landscape: every row the same height, subtitles capped at two lines.
+                        minHeight = if (columns > 1) 76.dp else 64.dp,
+                        subtitleMaxLines = if (columns > 1) 2 else Int.MAX_VALUE,
                     )
                 }
-                NativeAdCard()
-                AdFreeCard()
-                Spacer(Modifier.height(Dimens.Xl))
             }
         }
     }
@@ -370,4 +400,16 @@ private fun HomeNoAccessPreview() {
             onNavigate = {},
         )
     }
+}
+
+@Preview(showBackground = true, widthDp = 800, heightDp = 360)
+@Composable
+private fun HomeLandscapePreview() {
+    SpaceSaverTheme(darkTheme = true) { HomeContent(previewData, onNavigate = {}) }
+}
+
+@Preview(showBackground = true, widthDp = 800, heightDp = 360)
+@Composable
+private fun HomeLandscapeLightPreview() {
+    SpaceSaverTheme { HomeContent(previewData, onNavigate = {}) }
 }

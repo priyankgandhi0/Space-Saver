@@ -34,6 +34,7 @@ import com.app.spacesaver.data.model.key
 import com.app.spacesaver.data.model.totalBytes
 import com.app.spacesaver.ui.components.MediaTile
 import com.app.spacesaver.ui.components.TileRow
+import com.app.spacesaver.ui.components.rememberTileColumns
 import com.app.spacesaver.ui.components.MediaThumbnail
 import com.app.spacesaver.ui.components.SelectMorePhotosAction
 import com.app.spacesaver.ui.components.ScreenHeader
@@ -112,7 +113,14 @@ private fun DuplicatesContent(
     val unknownDate = stringResource(R.string.unknown_date)
 
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        ScreenHeader(stringResource(R.string.dup_title), onBack, Modifier.padding(horizontal = Dimens.Xs)) { SelectMorePhotosAction() }
+        // While files are ticked, the back arrow becomes an X that unticks them (same as the storage screens).
+        val selecting = selection.pick((state as? FileListState.Ready)?.items.orEmpty()).isNotEmpty()
+        ScreenHeader(
+            stringResource(R.string.dup_title),
+            if (selecting) ({ onClearDuplicates(groups) }) else onBack,
+            Modifier.padding(horizontal = Dimens.Xs),
+            selecting = selecting,
+        ) { SelectMorePhotosAction() }
         when (val s = state) {
             FileListState.Loading -> Scanning(progress, onCancelScan)
             FileListState.Error -> StateView(
@@ -136,6 +144,7 @@ private fun DuplicatesContent(
                     if (progress != null) Scanning(progress, onCancelScan)
                     else StateView(ViewState.Empty(stringResource(R.string.dup_empty_title), stringResource(R.string.dup_empty_body)))
                 } else {
+                    val tileColumns = rememberTileColumns()
                     val selectedItems = selection.pick(s.items)
                     val extrasCount = groups.sumOf { it.extras.size }
                     // Groups hold one kind of file each, so the type filter picks whole groups.
@@ -188,8 +197,8 @@ private fun DuplicatesContent(
                         }
                         shown.forEachIndexed { index, group ->
                             item(key = "h-$index-${group.keeper.type}-${group.keeper.id}") { GroupHeader(index + 1, group) }
-                            items(group.items.chunked(3), key = { "r-${it.first().type}-${it.first().id}" }) { rowItems ->
-                                TileRow(rowItems) { item ->
+                            items(group.items.chunked(tileColumns), key = { "r-${it.first().type}-${it.first().id}" }) { rowItems ->
+                                TileRow(rowItems, columns = tileColumns) { item ->
                                     val ticked = selection.isSelected(item.key)
                                     // The last copy left unticked cannot be ticked.
                                     val locked = !ticked && !selection.canSelect(group, item.key)

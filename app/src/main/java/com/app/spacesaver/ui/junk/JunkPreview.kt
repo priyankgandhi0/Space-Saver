@@ -8,14 +8,17 @@ import android.os.Build
 import android.util.Size
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.outlined.Android
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -28,9 +31,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.app.spacesaver.data.JunkEntry
+import com.app.spacesaver.ui.theme.SpaceSaverTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -71,9 +76,9 @@ fun JunkPreview(entry: JunkEntry, modifier: Modifier = Modifier) {
         } else {
             val ext = entry.path.substringAfterLast('.', "").lowercase()
             val icon = when {
-                entry.isDirectory -> Icons.Rounded.Folder
-                ext == "apk" -> Icons.Rounded.Android
-                else -> Icons.Rounded.Description
+                entry.isDirectory -> Icons.Outlined.Folder
+                ext == "apk" -> Icons.Outlined.Android
+                else -> Icons.Outlined.Description
             }
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -129,3 +134,26 @@ private fun decodeImage(file: File, target: Int): Bitmap? {
 private fun videoFrame(file: File): Bitmap? =
     if (Build.VERSION.SDK_INT >= 29) ThumbnailUtils.createVideoThumbnail(file, Size(160, 160), null)
     else ThumbnailUtils.createVideoThumbnail(file.path, MediaStore.Images.Thumbnails.MINI_KIND)
+
+@Composable
+private fun JunkPreviewSamples() {
+    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        JunkPreview(JunkEntry("/sdcard/Download/old.zip", 1_000_000L, isDirectory = false))
+        JunkPreview(JunkEntry("/sdcard/Download/installer.apk", 40_000_000L, isDirectory = false))
+        JunkPreview(JunkEntry("/sdcard/Android/data/app/cache", 5_000_000L, isDirectory = true))
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun JunkPreviewPreview() {
+    SpaceSaverTheme { JunkPreviewSamples() }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun JunkPreviewDarkPreview() {
+    SpaceSaverTheme(darkTheme = true) {
+        Box(Modifier.background(MaterialTheme.colorScheme.background)) { JunkPreviewSamples() }
+    }
+}

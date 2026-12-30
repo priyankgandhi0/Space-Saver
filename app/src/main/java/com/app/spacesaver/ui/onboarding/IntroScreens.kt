@@ -16,7 +16,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,7 +48,10 @@ fun SplashScreen(modifier: Modifier = Modifier) {
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Dimens.Lg)) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Dimens.Lg)
+        ) {
             LogoMark(
                 background = MaterialTheme.colorScheme.primary,
                 bars = MaterialTheme.colorScheme.onPrimary,
@@ -85,7 +88,9 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(
-            Modifier.fillMaxWidth().widthIn(max = Dimens.ContentMaxWidth),
+            Modifier
+                .fillMaxWidth()
+                .widthIn(max = Dimens.ContentMaxWidth),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -110,18 +115,28 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier) {
                 Spacer(Modifier.height(Dimens.Md))
                 Text(
                     stringResource(page.title),
-                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 42.sp, lineHeight = 46.sp, letterSpacing = (-1.5).sp),
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontSize = 42.sp,
+                        lineHeight = 46.sp,
+                        letterSpacing = (-1.5).sp
+                    ),
                 )
                 Spacer(Modifier.height(Dimens.Lg))
                 Text(
                     stringResource(page.body),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 24.sp),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = 16.sp,
+                        lineHeight = 24.sp
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(Dimens.Xxl))
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = Dimens.Lg)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(vertical = Dimens.Lg)
+        ) {
             repeat(pages.size) { i ->
                 val active = i == pager.currentPage
                 Box(
@@ -171,15 +186,25 @@ fun PermissionScreen(
             horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.Bottom,
         ) {
-            IconChip(Icons.Rounded.Lock, size = 52.dp)
+            IconChip(Icons.Outlined.Lock, size = 52.dp)
             Spacer(Modifier.height(Dimens.Xl))
             Text(
-                stringResource(titleRes ?: if (deniedBefore) R.string.permission_denied_title else R.string.permission_title),
-                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = (-1.2).sp),
+                stringResource(
+                    titleRes
+                        ?: if (deniedBefore) R.string.permission_denied_title else R.string.permission_title
+                ),
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
+                    letterSpacing = (-1.2).sp
+                ),
             )
             Spacer(Modifier.height(Dimens.Md))
             Text(
-                stringResource(bodyRes ?: if (deniedBefore) R.string.permission_denied_body else R.string.permission_body),
+                stringResource(
+                    bodyRes
+                        ?: if (deniedBefore) R.string.permission_denied_body else R.string.permission_body
+                ),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -193,7 +218,10 @@ fun PermissionScreen(
             }
             Spacer(Modifier.height(Dimens.Xxl))
         }
-        Column(Modifier.widthIn(max = Dimens.ContentMaxWidth), verticalArrangement = Arrangement.spacedBy(Dimens.Xs)) {
+        Column(
+            Modifier.widthIn(max = Dimens.ContentMaxWidth),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Xs)
+        ) {
             PrimaryButton(
                 text = stringResource(if (deniedBefore) R.string.action_open_settings else R.string.action_allow),
                 onClick = if (deniedBefore) onOpenSettings else onAllow,
@@ -224,5 +252,11 @@ private fun SplashPreview() {
 @Preview(showBackground = true, heightDp = 700)
 @Composable
 private fun PermissionPreview() {
-    SpaceSaverTheme(darkTheme = true) { PermissionScreen({}, {}, deniedBefore = false, onOpenSettings = {}) }
+    SpaceSaverTheme(darkTheme = true) {
+        PermissionScreen(
+            {},
+            {},
+            deniedBefore = false,
+            onOpenSettings = {})
+    }
 }

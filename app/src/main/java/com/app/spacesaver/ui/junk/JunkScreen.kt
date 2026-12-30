@@ -76,6 +76,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -89,6 +91,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.spacesaver.R
 import com.app.spacesaver.data.JunkCategory
+import com.app.spacesaver.data.JunkEntry
+import com.app.spacesaver.data.JunkScan
 import com.app.spacesaver.data.JunkKind
 import com.app.spacesaver.data.permissions.JunkAccess
 import com.app.spacesaver.ui.components.AppCard
@@ -100,6 +104,7 @@ import com.app.spacesaver.ui.components.SecondaryButton
 import com.app.spacesaver.ui.components.formatSize
 import com.app.spacesaver.ui.theme.AppTheme
 import com.app.spacesaver.ui.theme.Dimens
+import com.app.spacesaver.ui.theme.SpaceSaverTheme
 import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
@@ -113,7 +118,6 @@ fun JunkScreen(viewModel: JunkViewModel, onBack: () -> Unit, modifier: Modifier 
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val hasAccess by viewModel.hasAccess.collectAsStateWithLifecycle()
-    var confirmClean by rememberSaveable { mutableStateOf(false) }
 
     // The user may have turned access on or off in Settings and come back.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshAccess() }
@@ -128,17 +132,47 @@ fun JunkScreen(viewModel: JunkViewModel, onBack: () -> Unit, modifier: Modifier 
         else legacyPermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
     }
 
+    JunkContent(
+        state = state,
+        hasAccess = hasAccess,
+        onBack = onBack,
+        onScan = { viewModel.startScan() },
+        onCancelScan = { viewModel.cancelScan() },
+        onToggle = { viewModel.toggle(it) },
+        onClean = { viewModel.clean() },
+        onReset = { viewModel.reset() },
+        onAllowAccess = allowAccess,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun JunkContent(
+    state: JunkState,
+    hasAccess: Boolean,
+    onBack: () -> Unit,
+    onScan: () -> Unit,
+    onCancelScan: () -> Unit,
+    onToggle: (JunkKind) -> Unit,
+    onClean: () -> Unit,
+    onReset: () -> Unit,
+    onAllowAccess: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    var confirmClean by rememberSaveable { mutableStateOf(false) }
+
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         ScreenHeader(
             title = stringResource(R.string.junk_title),
             onBack = {
-                if (state is JunkState.Scanning) viewModel.cancelScan()
+                if (state is JunkState.Scanning) onCancelScan()
                 if (state !is JunkState.Cleaning) onBack()
             },
             modifier = Modifier.padding(horizontal = Dimens.Xs),
         )
         // Only while choosing: not during the scan or the delete, and not on Done, which has its own ad.
-        if (state is JunkState.Intro || state is JunkState.Ready) {
+        if ((state is JunkState.Intro || state is JunkState.Ready) && !LocalInspectionMode.current) {
             BannerAd(Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Xs))
         }
         Column(
@@ -154,7 +188,7 @@ fun JunkScreen(viewModel: JunkViewModel, onBack: () -> Unit, modifier: Modifier 
             when (val s = state) {
                 JunkState.Intro -> {
                     Gauge(GaugeMode.Idle, 0f, formatSize(context, 0), stringResource(R.string.junk_gauge_idle))
-                    IntroContent(hasAccess, onScan = viewModel::startScan, onAllowAccess = { allowAccess() })
+                    IntroContent(hasAccess, onScan = onScan, onAllowAccess = onAllowAccess)
                 }
                 is JunkState.Scanning -> {
                     val found = animatedBytes(s.foundBytes)
@@ -164,7 +198,7 @@ fun JunkScreen(viewModel: JunkViewModel, onBack: () -> Unit, modifier: Modifier 
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    SecondaryButton(stringResource(R.string.action_cancel), viewModel::cancelScan)
+                    SecondaryButton(stringResource(R.string.action_cancel), onCancelScan)
                 }
                 is JunkState.Ready -> {
                     val total = s.scan.totalBytes
@@ -174,7 +208,7 @@ fun JunkScreen(viewModel: JunkViewModel, onBack: () -> Unit, modifier: Modifier 
                         stringResource(R.string.junk_gauge_selected),
                     )
                     if (s.scan.isEmpty) {
-                        NothingFound(hasAccess = hasAccess, fullScan = s.fullScan, onScan = viewModel::startScan, onAllowAccess = { allowAccess() })
+                        NothingFound(hasAccess = hasAccess, fullScan = s.fullScan, onScan = onScan, onAllowAccess = onAllowAccess)
                     } else {
                         Column(Modifier.fillMaxWidth()) {
                             s.scan.categories.forEachIndexed { index, category ->
@@ -183,11 +217,11 @@ fun JunkScreen(viewModel: JunkViewModel, onBack: () -> Unit, modifier: Modifier 
                                     checked = category.kind in s.selected,
                                     index = index,
                                     scanKey = s.scan,
-                                    onToggle = { viewModel.toggle(category.kind) },
+                                    onToggle = { onToggle(category.kind) },
                                 )
                             }
                         }
-                        if (!s.fullScan) PartialScanCard(hasAccess, onScan = viewModel::startScan, onAllowAccess = { allowAccess() })
+                        if (!s.fullScan) PartialScanCard(hasAccess, onScan = onScan, onAllowAccess = onAllowAccess)
                     }
                 }
                 is JunkState.Cleaning -> {
@@ -231,16 +265,16 @@ fun JunkScreen(viewModel: JunkViewModel, onBack: () -> Unit, modifier: Modifier 
                             if (activity != null && cleaned) AdsManager.showInterstitialThen(activity, onBack) else onBack()
                         },
                     )
-                    SecondaryButton(stringResource(R.string.junk_scan_again), viewModel::reset)
+                    SecondaryButton(stringResource(R.string.junk_scan_again), onReset)
                     // Below the real result and apart from the buttons; portrait only, like the Result screen.
-                    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT) {
+                    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT && !LocalInspectionMode.current) {
                         Spacer(Modifier.height(Dimens.Lg))
                         NativeAdCard()
                     }
                 }
                 JunkState.Error -> {
                     Gauge(GaugeMode.Idle, 0f, "!", stringResource(R.string.junk_error))
-                    PrimaryButton(stringResource(R.string.junk_retry), viewModel::startScan)
+                    PrimaryButton(stringResource(R.string.junk_retry), onScan)
                 }
             }
             Spacer(Modifier.height(Dimens.Lg))
@@ -271,7 +305,7 @@ fun JunkScreen(viewModel: JunkViewModel, onBack: () -> Unit, modifier: Modifier 
             confirmButton = {
                 TextButton(onClick = {
                     confirmClean = false
-                    viewModel.clean()
+                    onClean()
                 }) { Text(stringResource(R.string.junk_confirm_action)) }
             },
             dismissButton = {
@@ -376,7 +410,9 @@ private fun CategoryRow(
     onToggle: () -> Unit,
 ) {
     val context = LocalContext.current
-    var visible by remember(scanKey) { mutableStateOf(false) }
+    // Previews have no clock to wait on, so show the row straight away there.
+    val inPreview = LocalInspectionMode.current
+    var visible by remember(scanKey) { mutableStateOf(inPreview) }
     LaunchedEffect(scanKey) {
         delay(index * 110L)
         visible = true
@@ -593,4 +629,86 @@ private fun Gauge(mode: GaugeMode, fraction: Float, centerText: String, caption:
             )
         }
     }
+}
+
+private val previewScan = JunkScan(
+    listOf(
+        JunkCategory(
+            JunkKind.Cache,
+            listOf(
+                JunkEntry("/storage/emulated/0/Android/data/app/cache", 180_000_000L, true),
+                JunkEntry("/storage/emulated/0/DCIM/.thumbnails", 42_000_000L, true),
+            ),
+        ),
+        JunkCategory(JunkKind.Temp, listOf(JunkEntry("/storage/emulated/0/Download/setup.tmp", 8_000_000L, false))),
+        JunkCategory(JunkKind.Packages, listOf(JunkEntry("/storage/emulated/0/Download/app-release.apk", 64_000_000L, false))),
+        JunkCategory(JunkKind.Trashed, emptyList()),
+        JunkCategory(JunkKind.ChatMedia, emptyList()),
+        JunkCategory(JunkKind.EmptyFolders, listOf(JunkEntry("/storage/emulated/0/Old", 0L, true))),
+    ),
+)
+
+private val previewEmptyScan = JunkScan(JunkKind.entries.map { JunkCategory(it, emptyList()) })
+
+@Composable
+private fun JunkPreviewContent(state: JunkState, hasAccess: Boolean) {
+    JunkContent(
+        state = state,
+        hasAccess = hasAccess,
+        onBack = {},
+        onScan = {},
+        onCancelScan = {},
+        onToggle = {},
+        onClean = {},
+        onReset = {},
+        onAllowAccess = {},
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun JunkIntroPreview() {
+    SpaceSaverTheme { JunkPreviewContent(JunkState.Intro, hasAccess = false) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun JunkIntroDarkPreview() {
+    SpaceSaverTheme(darkTheme = true) { JunkPreviewContent(JunkState.Intro, hasAccess = false) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun JunkScanningPreview() {
+    SpaceSaverTheme { JunkPreviewContent(JunkState.Scanning(checked = 1240, foundBytes = 96_000_000L), hasAccess = true) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun JunkResultsPreview() {
+    SpaceSaverTheme {
+        JunkPreviewContent(JunkState.Ready(previewScan, setOf(JunkKind.Cache), fullScan = true), hasAccess = true)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun JunkResultsDarkPreview() {
+    SpaceSaverTheme(darkTheme = true) {
+        JunkPreviewContent(JunkState.Ready(previewScan, setOf(JunkKind.Cache), fullScan = false), hasAccess = false)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun JunkNothingFoundPreview() {
+    SpaceSaverTheme {
+        JunkPreviewContent(JunkState.Ready(previewEmptyScan, emptySet(), fullScan = true), hasAccess = true)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun JunkCleaningPreview() {
+    SpaceSaverTheme { JunkPreviewContent(JunkState.Cleaning(totalBytes = 200_000_000L, freedBytes = 80_000_000L), hasAccess = true) }
 }

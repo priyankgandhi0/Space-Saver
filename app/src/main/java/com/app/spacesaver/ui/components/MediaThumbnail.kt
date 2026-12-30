@@ -5,10 +5,10 @@ import android.util.Size
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -47,10 +47,10 @@ fun MediaThumbnail(item: MediaItem, modifier: Modifier = Modifier) {
         Image(loaded, contentDescription = null, modifier = modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     } else {
         val icon = when (item.type) {
-            MediaType.Video -> Icons.Rounded.Videocam
-            MediaType.Image -> Icons.Rounded.Image
-            MediaType.Audio -> Icons.Rounded.MusicNote
-            MediaType.Other -> Icons.Rounded.Description
+            MediaType.Video -> Icons.Outlined.Videocam
+            MediaType.Image -> Icons.Outlined.Image
+            MediaType.Audio -> Icons.Outlined.MusicNote
+            MediaType.Other -> Icons.Outlined.Description
         }
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }

@@ -50,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
@@ -69,6 +70,7 @@ import com.app.spacesaver.ui.components.ScreenHeader
 import com.app.spacesaver.ui.components.SelectCircle
 import com.app.spacesaver.ui.theme.AppTheme
 import com.app.spacesaver.ui.theme.Dimens
+import com.app.spacesaver.ui.theme.SpaceSaverTheme
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -120,6 +122,48 @@ fun SettingsScreen(
             if (granted) viewModel.setReminder(true)
         }
 
+    // The ad-related pieces are passed in as slots so the content itself stays previewable.
+    val privacyRequired by AdsManager.privacyOptionsRequired.collectAsStateWithLifecycle()
+    SettingsContent(
+        theme = theme,
+        reminderOn = reminder && canNotify,
+        reminderBlocked = reminder && !canNotify,
+        onBack = onBack,
+        onOpenHistory = onOpenHistory,
+        onOpenLegal = onOpenLegal,
+        onThemeSelect = { viewModel.setTheme(it) },
+        onReminderChange = { want ->
+            if (!want) {
+                viewModel.setReminder(false)
+            } else if (canNotify) {
+                viewModel.setReminder(true)
+            } else if (Build.VERSION.SDK_INT >= 33) {
+                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        },
+        languageRow = if (Build.VERSION.SDK_INT >= 33) ({ LanguageRow() }) else null,
+        adFreeCard = { AdFreeCard() },
+        // Required by Google's consent rules; shown only where the consent form says so.
+        showAdPrivacy = privacyRequired,
+        onOpenAdPrivacy = { (context as? Activity)?.let(AdsManager::showPrivacyOptions) },
+    )
+}
+
+@Composable
+private fun SettingsContent(
+    theme: ThemeMode,
+    reminderOn: Boolean,
+    reminderBlocked: Boolean,
+    onBack: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenLegal: () -> Unit,
+    onThemeSelect: (ThemeMode) -> Unit,
+    onReminderChange: (Boolean) -> Unit,
+    languageRow: (@Composable () -> Unit)?,
+    adFreeCard: @Composable () -> Unit,
+    showAdPrivacy: Boolean,
+    onOpenAdPrivacy: () -> Unit,
+) {
     Column(
         Modifier
             .fillMaxSize()
@@ -150,35 +194,23 @@ fun SettingsScreen(
                         )
                     },
                     selectedIndex = themes.indexOf(theme).coerceAtLeast(0),
-                    onSelect = { viewModel.setTheme(themes[it]) },
+                    onSelect = { onThemeSelect(themes[it]) },
                 )
-                if (Build.VERSION.SDK_INT >= 33) LanguageRow()
+                languageRow?.invoke()
 
                 SectionLabel(R.string.settings_section_reminders)
                 ReminderRow(
-                    on = reminder && canNotify,
-                    blocked = reminder && !canNotify,
-                    onChange = { want ->
-                        if (!want) {
-                            viewModel.setReminder(false)
-                        } else if (canNotify) {
-                            viewModel.setReminder(true)
-                        } else if (Build.VERSION.SDK_INT >= 33) {
-                            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                    },
+                    on = reminderOn,
+                    blocked = reminderBlocked,
+                    onChange = onReminderChange,
                 )
                 Spacer(Modifier.height(Dimens.Md))
-                AdFreeCard()
+                adFreeCard()
 
                 SectionLabel(R.string.settings_section_more)
                 LinkRow(R.string.settings_history, onOpenHistory)
                 LinkRow(R.string.settings_legal, onOpenLegal)
-                // Required by Google's consent rules; shown only where the consent form says so.
-                val privacyRequired by AdsManager.privacyOptionsRequired.collectAsStateWithLifecycle()
-                if (privacyRequired) {
-                    LinkRow(R.string.settings_ad_privacy) { (context as? Activity)?.let(AdsManager::showPrivacyOptions) }
-                }
+                if (showAdPrivacy) LinkRow(R.string.settings_ad_privacy, onOpenAdPrivacy)
                 Spacer(Modifier.height(Dimens.Xl))
             }
         }
@@ -397,6 +429,42 @@ private fun ReminderRow(on: Boolean, blocked: Boolean, onChange: (Boolean) -> Un
             )
         }
     }
+}
+
+@Preview(showBackground = true, heightDp = 900)
+@Composable
+private fun SettingsScreenPreview() {
+    SpaceSaverTheme { SettingsPreviewContent(ThemeMode.System, reminderOn = true, reminderBlocked = false) }
+}
+
+@Preview(showBackground = true, heightDp = 900)
+@Composable
+private fun SettingsScreenDarkPreview() {
+    SpaceSaverTheme(darkTheme = true) { SettingsPreviewContent(ThemeMode.Dark, reminderOn = false, reminderBlocked = false) }
+}
+
+@Preview(showBackground = true, heightDp = 900)
+@Composable
+private fun SettingsScreenReminderBlockedPreview() {
+    SpaceSaverTheme { SettingsPreviewContent(ThemeMode.Light, reminderOn = false, reminderBlocked = true) }
+}
+
+@Composable
+private fun SettingsPreviewContent(theme: ThemeMode, reminderOn: Boolean, reminderBlocked: Boolean) {
+    SettingsContent(
+        theme = theme,
+        reminderOn = reminderOn,
+        reminderBlocked = reminderBlocked,
+        onBack = {},
+        onOpenHistory = {},
+        onOpenLegal = {},
+        onThemeSelect = {},
+        onReminderChange = {},
+        languageRow = null,
+        adFreeCard = {},
+        showAdPrivacy = true,
+        onOpenAdPrivacy = {},
+    )
 }
 
 @Composable

@@ -16,6 +16,7 @@ import com.app.spacesaver.data.model.MediaItem
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -40,6 +42,7 @@ import com.app.spacesaver.data.permissions.AccessChecker
 import com.app.spacesaver.data.permissions.MediaAccess
 import com.app.spacesaver.ui.apps.AppDetailScreen
 import com.app.spacesaver.ui.apps.AppsScreen
+import com.app.spacesaver.ui.apps.AppsTab
 import com.app.spacesaver.ui.apps.AppsViewModel
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
@@ -68,6 +71,12 @@ import android.Manifest
 /** Features that read media and so need access first. */
 private val mediaRoutes = setOf(Routes.LARGE_FILES, Routes.DUPLICATES, Routes.SCREENSHOTS)
 
+/** Screens that share the cleanup list's type filter. Leaving all of them resets it to the first tab. */
+private val cleanupRoutes = setOf(
+    Routes.LARGE_FILES, Routes.DUPLICATES, Routes.SCREENSHOTS, Routes.FOLDER_SCAN,
+    Routes.CATEGORY_DETAIL_PATTERN, Routes.REVIEW, Routes.RESULT, Routes.PERMISSION, Routes.FILES_ACCESS,
+)
+
 @Composable
 fun AppNavHost(navController: NavHostController = rememberNavController()) {
     val context = LocalContext.current
@@ -76,6 +85,18 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
     val cleanup: CleanupViewModel = viewModel()
     // Shared by the Apps list and App detail.
     val appsViewModel: AppsViewModel = viewModel()
+
+    // Tabs start on the first one every time a feature is opened from outside. They are only kept while moving
+    // between a feature's own screens (Apps to App detail, a list to Review and back).
+    DisposableEffect(navController) {
+        val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
+            val route = destination.route
+            if (route != Routes.APPS && route != Routes.APP_DETAIL_PATTERN) appsViewModel.setTab(AppsTab.Unused)
+            if (route !in cleanupRoutes) cleanup.setFilter(null)
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
 
     val snackbarHost = remember { SnackbarHostState() }
     val resources = LocalResources.current

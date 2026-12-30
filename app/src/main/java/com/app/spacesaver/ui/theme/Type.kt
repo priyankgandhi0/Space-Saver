@@ -2,38 +2,22 @@ package com.app.spacesaver.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.googlefonts.Font
-import androidx.compose.ui.text.googlefonts.GoogleFont
 import androidx.compose.ui.unit.sp
 import com.app.spacesaver.R
 
-private val GoogleFontsProvider = GoogleFont.Provider(
-    providerAuthority = "com.google.android.gms.fonts",
-    providerPackage = "com.google.android.gms",
-    certificates = R.array.com_google_android_gms_fonts_certs,
-)
-
 /**
- * Google Sans from Google Fonts (downloaded once by Google Play services, then cached on the device).
- * Until it arrives, or if it can't be downloaded, Compose shows the system font.
- * It is a little wider than the San Francisco look of the mockups, so the tracking below is a touch tighter.
+ * Google Sans Flex, bundled in res/font so it never depends on Google Play services or a download.
+ * One file per weight used by the type scale (ExtraLight, Regular, Medium, SemiBold, Bold).
  */
 val AppFontFamily = FontFamily(
-    listOf(
-        FontWeight.ExtraLight,
-        FontWeight.Normal,
-        FontWeight.Medium,
-        FontWeight.SemiBold,
-        FontWeight.Bold
-    ).map {
-        Font(
-            googleFont = GoogleFont("Google Sans"),
-            fontProvider = GoogleFontsProvider,
-            weight = it
-        )
-    },
+    Font(R.font.google_sans_flex_extralight, FontWeight.ExtraLight),
+    Font(R.font.google_sans_flex_regular, FontWeight.Normal),
+    Font(R.font.google_sans_flex_medium, FontWeight.Medium),
+    Font(R.font.google_sans_flex_semibold, FontWeight.SemiBold),
+    Font(R.font.google_sans_flex_bold, FontWeight.Bold),
 )
 
 /**

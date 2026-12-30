@@ -72,6 +72,10 @@ import com.app.spacesaver.ui.components.HeroNumber
 import com.app.spacesaver.ui.components.Kicker
 import com.app.spacesaver.ui.components.PrimaryButton
 import com.app.spacesaver.ui.theme.Dimens
+import androidx.compose.ui.tooling.preview.Preview
+import com.app.spacesaver.data.model.MediaItem
+import com.app.spacesaver.data.model.MediaType
+import com.app.spacesaver.ui.theme.SpaceSaverTheme
 
 /**
  * Says only what MediaStore confirmed. On Android 11+ files go to Trash, so the text says
@@ -248,4 +252,52 @@ private fun SuccessContent(
             if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT) NativeAdCard()
         }
     }
+}
+
+private fun previewItem(id: Long, name: String, sizeBytes: Long) = MediaItem(
+    id = id,
+    name = name,
+    folder = "DCIM/Camera",
+    dateModifiedSec = 1_700_000_000L,
+    sizeBytes = sizeBytes,
+    type = MediaType.Video,
+)
+
+private val previewResult = CleanupResult(
+    removed = listOf(
+        previewItem(1, "VID_0001.mp4", 420_000_000L),
+        previewItem(2, "VID_0002.mp4", 180_000_000L),
+        previewItem(3, "VID_0003.mp4", 95_000_000L),
+    ),
+    failed = emptyList(),
+    usedTrash = true,
+)
+
+@Preview(showBackground = true)
+@Composable
+private fun ResultSuccessPreview() {
+    SpaceSaverTheme { ResultContent(result = previewResult, onDone = {}) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ResultSuccessDarkPreview() {
+    SpaceSaverTheme(darkTheme = true) { ResultContent(result = previewResult, onDone = {}) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ResultNothingRemovedPreview() {
+    SpaceSaverTheme {
+        ResultContent(
+            result = CleanupResult(removed = emptyList(), failed = previewResult.removed, usedTrash = true),
+            onDone = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ResultMissingPreview() {
+    SpaceSaverTheme { ResultContent(result = null, onDone = {}) }
 }

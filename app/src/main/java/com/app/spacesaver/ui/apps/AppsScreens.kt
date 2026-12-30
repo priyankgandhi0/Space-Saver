@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
@@ -46,6 +48,7 @@ import com.app.spacesaver.ui.components.StateView
 import com.app.spacesaver.ui.components.ViewState
 import com.app.spacesaver.ui.components.formatSize
 import com.app.spacesaver.ui.theme.Dimens
+import com.app.spacesaver.ui.theme.SpaceSaverTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import android.content.Context
@@ -90,6 +93,30 @@ fun AppsScreen(
     // Reload on every return: usage access may have been granted, or an app uninstalled or cleaned.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
 
+    AppsContent(
+        state = state,
+        tab = tab,
+        onSelectTab = viewModel::setTab,
+        onRetry = viewModel::load,
+        onOpenUsageAccess = { openUsageAccess(context) },
+        onOpenApp = onOpenApp,
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun AppsContent(
+    state: AppsState,
+    tab: AppsTab,
+    onSelectTab: (AppsTab) -> Unit,
+    onRetry: () -> Unit,
+    onOpenUsageAccess: () -> Unit,
+    onOpenApp: (String) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         ScreenHeader(stringResource(R.string.apps_title), onBack, Modifier.padding(horizontal = Dimens.Xs))
         when (val s = state) {
@@ -98,7 +125,7 @@ fun AppsScreen(
                 ViewState.Error(
                     stringResource(R.string.apps_error_title),
                     stringResource(R.string.apps_error_body),
-                    onRetry = viewModel::load,
+                    onRetry = onRetry,
                 ),
             )
             AppsState.NoUsageAccess -> StateView(
@@ -106,7 +133,7 @@ fun AppsScreen(
                     stringResource(R.string.apps_no_access_title),
                     stringResource(R.string.apps_no_access_body),
                     stringResource(R.string.apps_open_settings),
-                    onAction = { openUsageAccess(context) },
+                    onAction = onOpenUsageAccess,
                 ),
             )
             is AppsState.Ready -> {
@@ -121,7 +148,7 @@ fun AppsScreen(
                         )
                     },
                     selectedIndex = AppsTab.entries.indexOf(tab),
-                    onSelect = { viewModel.setTab(AppsTab.entries[it]) },
+                    onSelect = { onSelectTab(AppsTab.entries[it]) },
                     modifier = Modifier.padding(top = Dimens.Sm),
                 )
                 Text(
@@ -145,7 +172,7 @@ fun AppsScreen(
                         ),
                     )
                 } else {
-                    BannerAd(Modifier.padding(horizontal = Dimens.ScreenGutter))
+                    if (!LocalInspectionMode.current) BannerAd(Modifier.padding(horizontal = Dimens.ScreenGutter))
                     LazyColumn(Modifier.weight(1f).padding(horizontal = Dimens.ScreenGutter)) {
                         items(list, key = { it.packageName }) { app ->
                             AppRow(
@@ -181,10 +208,36 @@ fun AppDetailScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
     val app = (state as? AppsState.Ready)?.apps?.firstOrNull { it.packageName == packageName }
 
+    AppDetailContent(
+        app = app,
+        loading = state is AppsState.Loading,
+        onBack = onBack,
+        onOpenAppSettings = {
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+            )
+        },
+        onUninstall = {
+            context.startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", packageName, null)))
+        },
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun AppDetailContent(
+    app: AppInfo?,
+    loading: Boolean,
+    onBack: () -> Unit,
+    onOpenAppSettings: () -> Unit,
+    onUninstall: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         ScreenHeader(app?.label ?: stringResource(R.string.apps_detail_title), onBack)
         if (app == null) {
-            if (state is AppsState.Loading) {
+            if (loading) {
                 StateView(ViewState.Loading)
             } else {
                 // Uninstalled, or the list is not available any more.
@@ -222,20 +275,14 @@ fun AppDetailScreen(
             Spacer(Modifier.height(Dimens.Sm))
             PrimaryButton(
                 stringResource(R.string.apps_open_app_settings),
-                {
-                    context.startActivity(
-                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.packageName, null)),
-                    )
-                },
+                onOpenAppSettings,
                 Modifier.fillMaxWidth(),
             )
             if (!app.isSystem) {
                 // Android shows its own "Do you want to uninstall this app?" dialog.
                 SecondaryButton(
                     stringResource(R.string.apps_uninstall),
-                    {
-                        context.startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null)))
-                    },
+                    onUninstall,
                     Modifier.fillMaxWidth(),
                 )
             }
@@ -248,5 +295,51 @@ private fun DetailLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+private val previewApps = listOf(
+    AppInfo("com.example.photos", "Photo Studio", false, System.currentTimeMillis() - 90L * 24 * 60 * 60 * 1000, 312_000_000L, 48_000_000L),
+    AppInfo("com.example.game", "Space Racer", false, null, 1_200_000_000L, 210_000_000L),
+    AppInfo("com.example.notes", "Quick Notes", false, System.currentTimeMillis() - 45L * 24 * 60 * 60 * 1000, 24_000_000L, 2_000_000L),
+)
+
+@Preview(showBackground = true)
+@Composable
+private fun AppsScreenPreview() {
+    SpaceSaverTheme {
+        AppsContent(AppsState.Ready(previewApps), AppsTab.Unused, {}, {}, {}, {}, {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AppsScreenDarkPreview() {
+    SpaceSaverTheme(darkTheme = true) {
+        AppsContent(AppsState.Ready(previewApps), AppsTab.Largest, {}, {}, {}, {}, {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AppsScreenNoAccessPreview() {
+    SpaceSaverTheme {
+        AppsContent(AppsState.NoUsageAccess, AppsTab.Unused, {}, {}, {}, {}, {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AppDetailScreenPreview() {
+    SpaceSaverTheme {
+        AppDetailContent(previewApps[0], loading = false, onBack = {}, onOpenAppSettings = {}, onUninstall = {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AppDetailScreenDarkPreview() {
+    SpaceSaverTheme(darkTheme = true) {
+        AppDetailContent(previewApps[0], loading = false, onBack = {}, onOpenAppSettings = {}, onUninstall = {})
     }
 }

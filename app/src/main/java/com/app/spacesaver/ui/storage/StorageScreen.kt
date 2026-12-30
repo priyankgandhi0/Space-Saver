@@ -1,5 +1,28 @@
 package com.app.spacesaver.ui.storage
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
+import androidx.compose.material.icons.outlined.Android
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.SdCard
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.VideoLibrary
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.SnackbarHost
@@ -26,9 +49,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.SdCard
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
@@ -43,14 +63,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -262,7 +274,7 @@ fun StorageContent(
                         Kicker(stringResource(R.string.storage_locations), Modifier.padding(bottom = Dimens.Sm))
                         data.locations.forEach { location ->
                             ActionRow(
-                                rememberVectorPainter(if (location.root.isPrimary) Icons.Rounded.PhoneAndroid else Icons.Rounded.SdCard),
+                                rememberVectorPainter(if (location.root.isPrimary) Icons.Outlined.PhoneAndroid else Icons.Outlined.SdCard),
                                 location.root.label ?: stringResource(R.string.storage_internal),
                                 onClick = { onNavigate(Routes.browser(location.root.path)) },
                                 subtitle = stringResource(
@@ -279,25 +291,25 @@ fun StorageContent(
                     Kicker(stringResource(R.string.storage_categories), Modifier.padding(bottom = Dimens.Md))
                     // Unmeasured (no access yet) shows no size rather than "0 B"; the list screen asks for access.
                     val tiles = buildList {
-                        add(CategoryTileData(Icons.Rounded.Image, stringResource(R.string.category_photos), data.media?.let { size(it.photosBytes) }) {
+                        add(CategoryTileData(Icons.Outlined.Image, stringResource(R.string.category_photos), data.media?.let { size(it.photosBytes) }) {
                             onNavigate(Routes.browserCategory("photos"))
                         })
-                        add(CategoryTileData(Icons.Rounded.VideoLibrary, stringResource(R.string.category_videos), data.media?.let { size(it.videosBytes) }) {
+                        add(CategoryTileData(Icons.Outlined.VideoLibrary, stringResource(R.string.category_videos), data.media?.let { size(it.videosBytes) }) {
                             onNavigate(Routes.browserCategory("videos"))
                         })
-                        add(CategoryTileData(Icons.Rounded.MusicNote, stringResource(R.string.category_audio), data.media?.let { size(it.audioBytes) }) {
+                        add(CategoryTileData(Icons.Outlined.MusicNote, stringResource(R.string.category_audio), data.media?.let { size(it.audioBytes) }) {
                             onNavigate(Routes.browserCategory("audio"))
                         })
-                        add(CategoryTileData(Icons.Rounded.Description, stringResource(R.string.category_documents), data.documentsBytes?.let { size(it) }) {
+                        add(CategoryTileData(Icons.Outlined.Description, stringResource(R.string.category_documents), data.documentsBytes?.let { size(it) }) {
                             onNavigate(Routes.browserCategory("documents"))
                         })
                         if (primaryPath != null) {
                             // A real folder, so Copy, Move and New folder work inside it.
-                            add(CategoryTileData(Icons.Rounded.Download, stringResource(R.string.category_downloads), null) {
+                            add(CategoryTileData(Icons.Outlined.Download, stringResource(R.string.category_downloads), null) {
                                 onNavigate(Routes.browser("$primaryPath/Download"))
                             })
                         }
-                        add(CategoryTileData(Icons.Rounded.Android, stringResource(R.string.category_apks), null) {
+                        add(CategoryTileData(Icons.Outlined.Android, stringResource(R.string.category_apks), null) {
                             onNavigate(Routes.browserCategory("apks"))
                         })
                     }
@@ -323,7 +335,7 @@ fun StorageContent(
                             )
                         }
                         ActionRow(
-                            rememberVectorPainter(Icons.Rounded.History),
+                            rememberVectorPainter(Icons.Outlined.History),
                             stringResource(R.string.storage_recent_all),
                             onClick = { onNavigate(Routes.browserCategory("recent")) },
                         )
@@ -396,7 +408,7 @@ private fun SearchPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
     ) {
-        Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(hint, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

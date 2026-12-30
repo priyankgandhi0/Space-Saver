@@ -26,7 +26,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.spacesaver.R
 import com.app.spacesaver.ads.BannerAd
 import com.app.spacesaver.data.model.DuplicateGroup
+import com.app.spacesaver.data.model.MediaItem
 import com.app.spacesaver.data.model.MediaType
+import com.app.spacesaver.data.model.Selection
 import com.app.spacesaver.data.model.canSelect
 import com.app.spacesaver.data.model.key
 import com.app.spacesaver.data.model.totalBytes
@@ -40,6 +42,8 @@ import com.app.spacesaver.ui.components.StateView
 import com.app.spacesaver.ui.components.ViewState
 import com.app.spacesaver.ui.components.formatSize
 import com.app.spacesaver.ui.theme.Dimens
+import com.app.spacesaver.ui.theme.SpaceSaverTheme
+import androidx.compose.ui.tooling.preview.Preview
 import java.text.DateFormat
 
 /**
@@ -60,6 +64,49 @@ fun DuplicatesScreen(
     val progress by viewModel.scanProgress.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.open(CleanupSource.Duplicates) }
+    DuplicatesContent(
+        state = state,
+        selection = selection,
+        groups = groups,
+        progress = progress,
+        filter = filter,
+        onBack = onBack,
+        onCancelScan = {
+            viewModel.cancelScan()
+            onBack()
+        },
+        onRetry = { viewModel.open(CleanupSource.Duplicates) },
+        onAllowAccess = onAllowAccess,
+        onFilter = viewModel::setFilter,
+        onSelectExtras = viewModel::selectExtras,
+        onClearDuplicates = viewModel::clearDuplicates,
+        onToggle = viewModel::toggle,
+        onReview = {
+            viewModel.beginReview()
+            onReview()
+        },
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun DuplicatesContent(
+    state: FileListState,
+    selection: Selection,
+    groups: List<DuplicateGroup>,
+    progress: Pair<Int, Int>?,
+    filter: MediaType?,
+    onBack: () -> Unit,
+    onCancelScan: () -> Unit,
+    onRetry: () -> Unit,
+    onAllowAccess: () -> Unit,
+    onFilter: (MediaType?) -> Unit,
+    onSelectExtras: (List<DuplicateGroup>) -> Unit,
+    onClearDuplicates: (List<DuplicateGroup>) -> Unit,
+    onToggle: (MediaItem) -> Unit,
+    onReview: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val dateFormat = DateFormat.getDateInstance(DateFormat.MEDIUM)
     val unknownDate = stringResource(R.string.unknown_date)
@@ -67,15 +114,12 @@ fun DuplicatesScreen(
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         ScreenHeader(stringResource(R.string.dup_title), onBack, Modifier.padding(horizontal = Dimens.Xs)) { SelectMorePhotosAction() }
         when (val s = state) {
-            FileListState.Loading -> Scanning(progress) {
-                viewModel.cancelScan()
-                onBack()
-            }
+            FileListState.Loading -> Scanning(progress, onCancelScan)
             FileListState.Error -> StateView(
                 ViewState.Error(
                     stringResource(R.string.large_error_title),
                     stringResource(R.string.dup_error_body),
-                    onRetry = { viewModel.open(CleanupSource.Duplicates) },
+                    onRetry = onRetry,
                 ),
             )
             FileListState.NoAccess -> StateView(
@@ -89,10 +133,7 @@ fun DuplicatesScreen(
             is FileListState.Ready -> {
                 if (groups.isEmpty()) {
                     // A rescan after returning from Review can still be running; keep showing its progress.
-                    if (progress != null) Scanning(progress) {
-                        viewModel.cancelScan()
-                        onBack()
-                    }
+                    if (progress != null) Scanning(progress, onCancelScan)
                     else StateView(ViewState.Empty(stringResource(R.string.dup_empty_title), stringResource(R.string.dup_empty_body)))
                 } else {
                     val selectedItems = selection.pick(s.items)
@@ -128,7 +169,7 @@ fun DuplicatesScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                                TypeFilterChips(filter = activeFilter, types = types, onFilter = viewModel::setFilter)
+                                TypeFilterChips(filter = activeFilter, types = types, onFilter = onFilter)
                                 Row(
                                     Modifier.fillMaxWidth().padding(horizontal = Dimens.ScreenGutter),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -138,7 +179,7 @@ fun DuplicatesScreen(
                                     // in line with the row checkboxes below.
                                     TextButton(
                                         modifier = Modifier.offset(x = Dimens.Md),
-                                        onClick = { if (allExtrasTicked) viewModel.clearDuplicates(shown) else viewModel.selectExtras(shown) },
+                                        onClick = { if (allExtrasTicked) onClearDuplicates(shown) else onSelectExtras(shown) },
                                     ) {
                                         Text(stringResource(if (allExtrasTicked) R.string.action_clear_selection else R.string.dup_select_extras))
                                     }
@@ -157,7 +198,7 @@ fun DuplicatesScreen(
                                         date = item.dateText(dateFormat, unknownDate),
                                         sizeText = formatSize(context, item.sizeBytes),
                                         selected = ticked,
-                                        onSelectedChange = { viewModel.toggle(item) },
+                                        onSelectedChange = { onToggle(item) },
                                         badge = if (locked) stringResource(R.string.dup_kept_badge) else null,
                                         enabled = !locked,
                                         thumbnail = { MediaThumbnail(item) },
@@ -170,10 +211,7 @@ fun DuplicatesScreen(
                         count = selectedItems.size,
                         sizeText = formatSize(context, selectedItems.totalBytes()),
                         actionText = stringResource(R.string.action_review),
-                        onAction = {
-                            viewModel.beginReview()
-                            onReview()
-                        },
+                        onAction = onReview,
                     )
                 }
             }
@@ -205,4 +243,69 @@ private fun Scanning(progress: Pair<Int, Int>?, onCancel: () -> Unit) {
         progress = progress,
         onCancel = onCancel,
     )
+}
+
+private val previewGroups = listOf(
+    DuplicateGroup(
+        listOf(
+            MediaItem(1, "IMG_2041.jpg", "DCIM/Camera", 1_690_000_000L, 4_200_000L, MediaType.Image),
+            MediaItem(2, "IMG_2041 (1).jpg", "Download", 1_700_000_000L, 4_200_000L, MediaType.Image),
+            MediaItem(3, "IMG_2041_copy.jpg", "WhatsApp/Media", 1_701_000_000L, 4_200_000L, MediaType.Image),
+        ),
+    ),
+    DuplicateGroup(
+        listOf(
+            MediaItem(4, "Screenshot_1.png", "Pictures/Screenshots", 1_690_000_000L, 1_100_000L, MediaType.Image),
+            MediaItem(5, "Screenshot_1 (1).png", "Download", 1_700_000_000L, 1_100_000L, MediaType.Image),
+        ),
+    ),
+)
+
+@Composable
+private fun DuplicatesPreviewContent(state: FileListState, groups: List<DuplicateGroup>, progress: Pair<Int, Int>? = null) {
+    val ticked = groups.flatMap { it.extras }.map { it.key }.toSet()
+    DuplicatesContent(
+        state = state,
+        selection = Selection(ticked),
+        groups = groups,
+        progress = progress,
+        filter = null,
+        onBack = {},
+        onCancelScan = {},
+        onRetry = {},
+        onAllowAccess = {},
+        onFilter = {},
+        onSelectExtras = {},
+        onClearDuplicates = {},
+        onToggle = {},
+        onReview = {},
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DuplicatesScreenPreview() {
+    SpaceSaverTheme {
+        DuplicatesPreviewContent(FileListState.Ready(previewGroups.flatMap { it.items }), previewGroups)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DuplicatesScreenDarkPreview() {
+    SpaceSaverTheme(darkTheme = true) {
+        DuplicatesPreviewContent(FileListState.Ready(previewGroups.flatMap { it.items }), previewGroups)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DuplicatesScanningPreview() {
+    SpaceSaverTheme { DuplicatesPreviewContent(FileListState.Loading, emptyList(), progress = 40 to 120) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DuplicatesEmptyPreview() {
+    SpaceSaverTheme { DuplicatesPreviewContent(FileListState.Ready(emptyList()), emptyList()) }
 }

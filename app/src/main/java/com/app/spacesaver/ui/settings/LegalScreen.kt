@@ -13,9 +13,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.Preview
 import com.app.spacesaver.R
 import com.app.spacesaver.ui.components.ScreenHeader
 import com.app.spacesaver.ui.theme.Dimens
+import com.app.spacesaver.ui.theme.SpaceSaverTheme
 
 /** Privacy, Terms and About on one scrolling page. Text is placeholder-level until reviewed (see PROGRESS.md). */
 @Composable
@@ -28,6 +30,11 @@ fun LegalScreen(onBack: () -> Unit) {
             ""
         }
     }
+    LegalContent(version = version, onBack = onBack)
+}
+
+@Composable
+private fun LegalContent(version: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             title = stringResource(R.string.legal_title),
@@ -56,4 +63,16 @@ fun LegalScreen(onBack: () -> Unit) {
 private fun Section(heading: Int, body: String) {
     Text(stringResource(heading), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = Dimens.Sm))
     Text(body, style = MaterialTheme.typography.bodyMedium)
+}
+
+@Preview(showBackground = true, heightDp = 800)
+@Composable
+private fun LegalScreenPreview() {
+    SpaceSaverTheme { LegalContent(version = "1.0.0", onBack = {}) }
+}
+
+@Preview(showBackground = true, heightDp = 800)
+@Composable
+private fun LegalScreenDarkPreview() {
+    SpaceSaverTheme(darkTheme = true) { LegalContent(version = "1.0.0", onBack = {}) }
 }

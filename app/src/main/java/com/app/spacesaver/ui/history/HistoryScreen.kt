@@ -40,6 +40,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -54,6 +55,7 @@ import com.app.spacesaver.ui.components.Kicker
 import com.app.spacesaver.ui.components.ScreenHeader
 import com.app.spacesaver.ui.components.formatSize
 import com.app.spacesaver.ui.theme.Dimens
+import com.app.spacesaver.ui.theme.SpaceSaverTheme
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -75,8 +77,39 @@ class HistoryViewModel(app: Application) : AndroidViewModel(app) {
 fun HistoryScreen(onBack: () -> Unit, viewModel: HistoryViewModel = viewModel()) {
     val records by viewModel.records.collectAsStateWithLifecycle()
     var confirmClear by rememberSaveable { mutableStateOf(false) }
-    val list = records
 
+    HistoryContent(
+        list = records,
+        onBack = onBack,
+        onClearClick = { confirmClear = true },
+        banner = { BannerAd(Modifier.padding(top = Dimens.Sm)) },
+    )
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text(stringResource(R.string.history_clear_title)) },
+            text = { Text(stringResource(R.string.history_clear_message)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.clear(); confirmClear = false }) {
+                    Text(stringResource(R.string.history_clear))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+}
+
+/** Stateless body of the screen. [list] is null until the first read. The banner is a slot so previews skip the ad. */
+@Composable
+private fun HistoryContent(
+    list: List<CleanupRecord>?,
+    onBack: () -> Unit,
+    onClearClick: () -> Unit,
+    banner: @Composable () -> Unit,
+) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             title = stringResource(R.string.history_title),
@@ -84,7 +117,7 @@ fun HistoryScreen(onBack: () -> Unit, viewModel: HistoryViewModel = viewModel())
             modifier = Modifier.padding(horizontal = Dimens.Xs),
             actions = {
                 if (!list.isNullOrEmpty()) {
-                    IconButton(onClick = { confirmClear = true }) {
+                    IconButton(onClick = onClearClick) {
                         Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.history_clear))
                     }
                 }
@@ -114,28 +147,12 @@ fun HistoryScreen(onBack: () -> Unit, viewModel: HistoryViewModel = viewModel())
                             HeroNumber(formatSize(context, list.sumOf { it.bytes }), numberStyle = MaterialTheme.typography.displayMedium)
                         }
                     }
-                    item(key = "ad") { BannerAd(Modifier.padding(top = Dimens.Sm)) }
+                    item(key = "ad") { banner() }
                     item { Spacer(Modifier.height(Dimens.Sm)) }
                     items(list, key = { it.id }) { RecordRow(it) }
                 }
             }
         }
-    }
-
-    if (confirmClear) {
-        AlertDialog(
-            onDismissRequest = { confirmClear = false },
-            title = { Text(stringResource(R.string.history_clear_title)) },
-            text = { Text(stringResource(R.string.history_clear_message)) },
-            confirmButton = {
-                TextButton(onClick = { viewModel.clear(); confirmClear = false }) {
-                    Text(stringResource(R.string.history_clear))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
     }
 }
 
@@ -178,6 +195,32 @@ private fun sourceIcon(source: String): Painter = painterResource(when (source) 
     "Junk" -> R.drawable.ic_junk_cleaner
     else -> R.drawable.ic_large_files
 })
+
+private val sampleRecords = listOf(
+    CleanupRecord(1, 1_767_000_000_000, "LargeFiles", 4, 1_250_000_000L, true),
+    CleanupRecord(2, 1_766_900_000_000, "Duplicates", 18, 320_000_000L, false),
+    CleanupRecord(3, 1_766_800_000_000, "Screenshots", 42, 96_000_000L, true),
+    CleanupRecord(4, 1_766_700_000_000, "Junk", 120, 540_000_000L, false),
+    CleanupRecord(5, 1_766_600_000_000, "FolderScan", 7, 75_000_000L, true),
+)
+
+@Preview(showBackground = true, heightDp = 800)
+@Composable
+private fun HistoryScreenPreview() {
+    SpaceSaverTheme { HistoryContent(sampleRecords, onBack = {}, onClearClick = {}, banner = {}) }
+}
+
+@Preview(showBackground = true, heightDp = 800)
+@Composable
+private fun HistoryScreenDarkPreview() {
+    SpaceSaverTheme(darkTheme = true) { HistoryContent(sampleRecords, onBack = {}, onClearClick = {}, banner = {}) }
+}
+
+@Preview(showBackground = true, heightDp = 800)
+@Composable
+private fun HistoryScreenEmptyPreview() {
+    SpaceSaverTheme { HistoryContent(emptyList(), onBack = {}, onClearClick = {}, banner = {}) }
+}
 
 @Composable
 private fun sourceLabel(source: String): String = stringResource(

@@ -32,9 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.spacesaver.R
+import com.app.spacesaver.data.model.MediaItem
 import com.app.spacesaver.data.model.MediaType
+import com.app.spacesaver.data.model.Selection
 import com.app.spacesaver.data.model.key
 import com.app.spacesaver.data.model.totalBytes
 import com.app.spacesaver.ui.components.DangerButton
@@ -45,6 +48,7 @@ import com.app.spacesaver.ui.components.MediaThumbnail
 import com.app.spacesaver.ui.components.ScreenHeader
 import com.app.spacesaver.ui.components.SecondaryButton
 import com.app.spacesaver.ui.theme.Dimens
+import com.app.spacesaver.ui.theme.SpaceSaverTheme
 import java.text.DateFormat
 
 /**
@@ -58,7 +62,6 @@ fun ReviewScreen(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
@@ -68,12 +71,6 @@ fun ReviewScreen(
     val items = (state as? FileListState.Ready)?.items.orEmpty()
     val selected = selection.pick(items)
     val count = selected.size
-    val bytes = selected.totalBytes()
-    val sizeText = formatSize(context, bytes)
-    val countText = pluralStringResource(R.plurals.files_count, count, count)
-    val docs = selected.filter { it.type == MediaType.Other }
-    // Only plain trash when nothing selected is a document: documents can never go to Trash.
-    val trashOnly = viewModel.usesTrash && docs.isEmpty()
 
     LaunchedEffect(viewModel) { viewModel.finishedEvents.collect { onFinished() } }
     // Everything was unticked here: there is nothing left to review.
@@ -82,6 +79,61 @@ fun ReviewScreen(
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
         viewModel.onSystemConfirmation(it.resultCode == Activity.RESULT_OK)
     }
+
+    ReviewContent(
+        selected = selected,
+        selection = selection,
+        busy = busy,
+        cancelled = cancelled,
+        usesTrash = viewModel.usesTrash,
+        askConfirm = askConfirm,
+        onBack = onBack,
+        onToggle = viewModel::toggle,
+        onDelete = {
+            if (viewModel.needsOwnConfirmation) {
+                askConfirm = true
+            } else {
+                viewModel.trashRequest()?.let { launcher.launch(IntentSenderRequest.Builder(it).build()) }
+            }
+        },
+        onDismissConfirm = { askConfirm = false },
+        onConfirmDelete = {
+            askConfirm = false
+            // Media goes to Trash through Android's own dialog; documents are deleted after it is approved.
+            val request = viewModel.trashRequest()
+            if (request != null) {
+                launcher.launch(IntentSenderRequest.Builder(request).build())
+            } else {
+                viewModel.deleteLegacy()
+            }
+        },
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun ReviewContent(
+    selected: List<MediaItem>,
+    selection: Selection,
+    busy: Boolean,
+    cancelled: Boolean,
+    usesTrash: Boolean,
+    askConfirm: Boolean,
+    onBack: () -> Unit,
+    onToggle: (MediaItem) -> Unit,
+    onDelete: () -> Unit,
+    onDismissConfirm: () -> Unit,
+    onConfirmDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val count = selected.size
+    val bytes = selected.totalBytes()
+    val sizeText = formatSize(context, bytes)
+    val countText = pluralStringResource(R.plurals.files_count, count, count)
+    val docs = selected.filter { it.type == MediaType.Other }
+    // Only plain trash when nothing selected is a document: documents can never go to Trash.
+    val trashOnly = usesTrash && docs.isEmpty()
     val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
     val unknownDate = stringResource(R.string.unknown_date)
 
@@ -100,7 +152,7 @@ fun ReviewScreen(
                 stringResource(
                     when {
                         trashOnly -> R.string.review_note_trash
-                        viewModel.usesTrash -> R.string.review_note_mixed
+                        usesTrash -> R.string.review_note_mixed
                         else -> R.string.review_note_delete
                     },
                 ),
@@ -116,7 +168,7 @@ fun ReviewScreen(
                     date = item.dateText(dateFormat, unknownDate),
                     sizeText = formatSize(context, item.sizeBytes),
                     selected = selection.isSelected(item.key),
-                    onSelectedChange = { viewModel.toggle(item) },
+                    onSelectedChange = { onToggle(item) },
                     thumbnail = { MediaThumbnail(item) },
                 )
             }
@@ -142,13 +194,7 @@ fun ReviewScreen(
                 } else {
                     pluralStringResource(R.plurals.review_action_delete, count, count)
                 },
-                onClick = {
-                    if (viewModel.needsOwnConfirmation) {
-                        askConfirm = true
-                    } else {
-                        viewModel.trashRequest()?.let { launcher.launch(IntentSenderRequest.Builder(it).build()) }
-                    }
-                },
+                onClick = onDelete,
                 enabled = count > 0 && !busy,
             )
             SecondaryButton(stringResource(R.string.action_cancel), onBack, enabled = !busy)
@@ -161,11 +207,11 @@ fun ReviewScreen(
         val docsCountText = pluralStringResource(R.plurals.files_count, docs.size, docs.size)
         val docsSizeText = formatSize(context, docs.totalBytes())
         AlertDialog(
-            onDismissRequest = { askConfirm = false },
+            onDismissRequest = onDismissConfirm,
             title = { Text(stringResource(R.string.review_confirm_delete_title)) },
             text = {
                 Text(
-                    if (docs.isNotEmpty() && viewModel.usesTrash) {
+                    if (docs.isNotEmpty() && usesTrash) {
                         stringResource(R.string.review_confirm_docs_body, docsCountText, docsSizeText)
                     } else {
                         stringResource(R.string.review_confirm_delete_body, countText, sizeText)
@@ -173,20 +219,52 @@ fun ReviewScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    askConfirm = false
-                    // Media goes to Trash through Android's own dialog; documents are deleted after it is approved.
-                    val request = viewModel.trashRequest()
-                    if (request != null) {
-                        launcher.launch(IntentSenderRequest.Builder(request).build())
-                    } else {
-                        viewModel.deleteLegacy()
-                    }
-                }) { Text(stringResource(R.string.review_action_delete_short)) }
+                TextButton(onClick = onConfirmDelete) { Text(stringResource(R.string.review_action_delete_short)) }
             },
             dismissButton = {
-                TextButton(onClick = { askConfirm = false }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = onDismissConfirm) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
+}
+
+private fun previewItems(): List<MediaItem> = listOf(
+    MediaItem(1, "IMG_2041.jpg", "DCIM/Camera", 1_700_000_000L, 4_200_000L, MediaType.Image),
+    MediaItem(2, "VID_0007.mp4", "DCIM/Camera", 1_699_000_000L, 320_000_000L, MediaType.Video),
+    MediaItem(3, "Screenshot_1.png", "Pictures/Screenshots", 1_698_000_000L, 1_100_000L, MediaType.Image),
+)
+
+@Composable
+private fun ReviewPreviewContent(selected: List<MediaItem> = previewItems(), busy: Boolean = false) {
+    ReviewContent(
+        selected = selected,
+        selection = Selection(selected.map { it.key }.toSet()),
+        busy = busy,
+        cancelled = false,
+        usesTrash = true,
+        askConfirm = false,
+        onBack = {},
+        onToggle = {},
+        onDelete = {},
+        onDismissConfirm = {},
+        onConfirmDelete = {},
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ReviewScreenPreview() {
+    SpaceSaverTheme { ReviewPreviewContent() }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ReviewScreenDarkPreview() {
+    SpaceSaverTheme(darkTheme = true) { ReviewPreviewContent() }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ReviewScreenWorkingPreview() {
+    SpaceSaverTheme { ReviewPreviewContent(busy = true) }
 }

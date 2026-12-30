@@ -1,5 +1,28 @@
 package com.app.spacesaver.ui.storage
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
+import androidx.compose.material.icons.outlined.Android
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.SdCard
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.VideoLibrary
+
 import android.Manifest
 import android.content.Context
 import android.text.format.DateUtils
@@ -29,25 +52,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
-import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
-import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.CreateNewFolder
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.DriveFileRenameOutline
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.FolderZip
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -94,7 +98,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.app.spacesaver.R
-import androidx.compose.material.icons.rounded.Edit
 import com.app.spacesaver.data.BrowserCategory
 import com.app.spacesaver.data.BrowserEntry
 import com.app.spacesaver.data.BrowserSort
@@ -292,12 +295,12 @@ fun BrowserContent(
                 if (usable && !selecting && state.category == null) {
                     if (!state.searching) {
                         IconButton(onClick = actions.onNewFolder) {
-                            Icon(Icons.Rounded.CreateNewFolder, contentDescription = stringResource(R.string.fm_new_folder))
+                            Icon(Icons.Outlined.CreateNewFolder, contentDescription = stringResource(R.string.fm_new_folder))
                         }
                     }
                     IconButton(onClick = onToggleSearch) {
                         Icon(
-                            if (state.searching) Icons.Rounded.Close else Icons.Rounded.Search,
+                            if (state.searching) Icons.Outlined.Close else Icons.Outlined.Search,
                             contentDescription = stringResource(if (state.searching) R.string.action_back else R.string.browser_search),
                         )
                     }
@@ -398,11 +401,11 @@ internal fun FileSelectionBar(onlyFiles: Boolean, inFolder: Boolean, count: Int,
         Hairline()
         Row(Modifier.fillMaxWidth().padding(horizontal = Dimens.Xs, vertical = Dimens.Xs)) {
             val each = Modifier.weight(1f)
-            if (inFolder) BarAction(Icons.Rounded.ContentCopy, R.string.fm_copy, actions.onCopy, each)
-            if (inFolder) BarAction(Icons.AutoMirrored.Rounded.DriveFileMove, R.string.fm_move, actions.onMove, each)
-            if (count == 1) BarAction(Icons.Rounded.Edit, R.string.fm_rename, actions.onRename, each)
-            if (onlyFiles) BarAction(Icons.Rounded.Share, R.string.fm_share, actions.onShare, each)
-            BarAction(Icons.Rounded.Delete, R.string.fm_delete, actions.onDelete, each, danger = true)
+            if (inFolder) BarAction(Icons.Outlined.ContentCopy, R.string.fm_copy, actions.onCopy, each)
+            if (inFolder) BarAction(Icons.AutoMirrored.Outlined.DriveFileMove, R.string.fm_move, actions.onMove, each)
+            if (count == 1) BarAction(Icons.Outlined.Edit, R.string.fm_rename, actions.onRename, each)
+            if (onlyFiles) BarAction(Icons.Outlined.Share, R.string.fm_share, actions.onShare, each)
+            BarAction(Icons.Outlined.Delete, R.string.fm_delete, actions.onDelete, each, danger = true)
         }
     }
 }
@@ -573,7 +576,7 @@ private fun SortRow(sort: BrowserSort, count: Int, onSort: (BrowserSort) -> Unit
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(sortLabel(sort), style = MaterialTheme.typography.labelLarge)
-                Icon(Icons.Rounded.ArrowDropDown, null)
+                Icon(Icons.Outlined.ArrowDropDown, null)
             }
             DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
                 BrowserSort.entries.forEach { option ->
@@ -624,7 +627,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modi
             .fillMaxWidth()
             .focusRequester(focus),
         placeholder = { Text(stringResource(R.string.storage_search_hint)) },
-        leadingIcon = { Icon(Icons.Rounded.Search, null) },
+        leadingIcon = { Icon(Icons.Outlined.Search, null) },
         singleLine = true,
         shape = CircleShape,
         colors = TextFieldDefaults.colors(
@@ -705,15 +708,15 @@ private fun Notice(title: String, body: String) {
 private val archiveExtensions = setOf("zip", "rar", "7z", "tar", "gz", "bz2", "xz")
 
 private fun iconFor(entry: BrowserEntry): ImageVector = when {
-    entry.isDirectory -> Icons.Rounded.Folder
-    entry.mimeType.startsWith("image/") -> Icons.Rounded.Image
-    entry.mimeType.startsWith("video/") -> Icons.Rounded.VideoLibrary
-    entry.mimeType.startsWith("audio/") -> Icons.Rounded.MusicNote
-    entry.mimeType == "application/vnd.android.package-archive" -> Icons.Rounded.Android
-    entry.name.substringAfterLast('.', "").lowercase() in archiveExtensions -> Icons.Rounded.FolderZip
+    entry.isDirectory -> Icons.Outlined.Folder
+    entry.mimeType.startsWith("image/") -> Icons.Outlined.Image
+    entry.mimeType.startsWith("video/") -> Icons.Outlined.VideoLibrary
+    entry.mimeType.startsWith("audio/") -> Icons.Outlined.MusicNote
+    entry.mimeType == "application/vnd.android.package-archive" -> Icons.Outlined.Android
+    entry.name.substringAfterLast('.', "").lowercase() in archiveExtensions -> Icons.Outlined.FolderZip
     entry.mimeType == "application/pdf" || entry.mimeType.startsWith("text/") ||
-        entry.mimeType.startsWith("application/vnd.") || entry.mimeType.startsWith("application/msword") -> Icons.Rounded.Description
-    else -> Icons.AutoMirrored.Rounded.InsertDriveFile
+        entry.mimeType.startsWith("application/vnd.") || entry.mimeType.startsWith("application/msword") -> Icons.Outlined.Description
+    else -> Icons.AutoMirrored.Outlined.InsertDriveFile
 }
 
 private val previewEntries = listOf(

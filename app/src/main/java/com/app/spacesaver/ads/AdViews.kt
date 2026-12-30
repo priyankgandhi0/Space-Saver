@@ -62,6 +62,7 @@ private fun rememberAdsAllowed(native: Boolean): Boolean {
  */
 @Composable
 fun BannerAd(modifier: Modifier = Modifier) {
+    if (androidx.compose.ui.platform.LocalInspectionMode.current) return // no Firebase/Ads in previews
     if (!rememberAdsAllowed(native = false)) return
     val config by AdsManager.config.collectAsStateWithLifecycle()
     val unitId = AdsManager.bannerUnitId(config)
@@ -96,6 +97,7 @@ fun BannerAd(modifier: Modifier = Modifier) {
 /** Native ad shown as a labelled card. Takes no space until loaded; place it below real content. */
 @Composable
 fun NativeAdCard(modifier: Modifier = Modifier) {
+    if (androidx.compose.ui.platform.LocalInspectionMode.current) return // no Firebase/Ads in previews
     if (!rememberAdsAllowed(native = true)) return
     val config by AdsManager.config.collectAsStateWithLifecycle()
     val unitId = AdsManager.nativeUnitId(config)

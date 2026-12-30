@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PhoneAndroid
@@ -64,6 +65,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.Dialog
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -132,7 +138,7 @@ import com.app.spacesaver.ui.theme.Dimens
 import com.app.spacesaver.ui.theme.SpaceSaverTheme
 import java.io.File
 
-private enum class BrowserDialog { Delete, Rename, NewFolder }
+private enum class BrowserDialog { Delete, Rename, NewFolder, Info }
 
 /** Everything a row or bar can ask the browser to do. The defaults do nothing, so previews stay short. */
 class BrowserActions(
@@ -141,6 +147,7 @@ class BrowserActions(
     val onCopy: () -> Unit = {},
     val onMove: () -> Unit = {},
     val onRename: () -> Unit = {},
+    val onInfo: () -> Unit = {},
     val onDelete: () -> Unit = {},
     val onShare: () -> Unit = {},
     val onPaste: () -> Unit = {},
@@ -194,6 +201,7 @@ fun BrowserScreen(
         onCopy = viewModel::copySelected,
         onMove = viewModel::moveSelected,
         onRename = { dialog = BrowserDialog.Rename },
+        onInfo = { dialog = BrowserDialog.Info },
         onDelete = { dialog = BrowserDialog.Delete },
         onShare = { if (!FileActions.share(context, selectedEntries)) viewModel.showNoApp() },
         onPaste = viewModel::paste,
@@ -241,6 +249,8 @@ fun BrowserScreen(
             onDismiss = { dialog = null },
             onSubmit = viewModel::renameSelected,
         )
+
+        BrowserDialog.Info -> selectedEntries.singleOrNull()?.let { InfoDialog(it) { dialog = null } }
 
         BrowserDialog.NewFolder -> NameDialog(
             title = stringResource(R.string.fm_new_folder),
@@ -393,7 +403,7 @@ private fun BrowserList(
             BannerAd(Modifier.padding(horizontal = Dimens.ScreenGutter), holder = bannerHolder)
         }
         val selecting = state.selected.isNotEmpty()
-        LazyColumn(Modifier.weight(1f).padding(horizontal = Dimens.ScreenGutter)) {
+        LazyColumn(Modifier.weight(1f)) {
             // One native ad after a random row (2nd to 8th); needs 3+ rows so it is never first or last.
             val adAfter = if (items.size >= 3) 2 + adSeed % (minOf(items.size - 1, 8) - 1) else Int.MAX_VALUE
             itemsIndexed(items, key = { _, it -> it.path }) { index, entry ->
@@ -405,10 +415,10 @@ private fun BrowserList(
                     onClick = { actions.onRowClick(entry) },
                     onLongClick = { actions.onRowLongClick(entry) },
                 )
-                if (index == adAfter - 1) NativeAdCard(holder = nativeHolder, compact = true)
+                if (index == adAfter - 1) NativeAdCard(Modifier.padding(horizontal = Dimens.ScreenGutter), holder = nativeHolder, compact = true)
             }
             // Too few rows for a native ad between them: a banner under the rows instead.
-            if (items.size in 1..2) item { BannerAd(holder = bannerHolder) }
+            if (items.size in 1..2) item { BannerAd(Modifier.padding(horizontal = Dimens.ScreenGutter), holder = bannerHolder) }
             if (items.isNotEmpty()) item { Spacer(Modifier.height(Dimens.Xl)) }
         }
     }
@@ -437,8 +447,178 @@ internal fun FileSelectionBar(onlyFiles: Boolean, inFolder: Boolean, count: Int,
             if (count == 1) BarAction(Icons.Outlined.Edit, R.string.fm_rename, actions.onRename, each)
             if (onlyFiles) BarAction(Icons.Outlined.Share, R.string.fm_share, actions.onShare, each)
             BarAction(Icons.Outlined.Delete, R.string.fm_delete, actions.onDelete, each, danger = true)
+            if (count == 1) BarAction(Icons.Outlined.Info, R.string.fm_info, actions.onInfo, each)
         }
     }
+}
+
+/** Name, type, size, date and full path of one file or folder. */
+@Composable
+internal fun InfoDialog(entry: BrowserEntry, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val type = when {
+        entry.isDirectory -> stringResource(R.string.fm_info_folder)
+        entry.mimeType.isNotBlank() -> entry.mimeType
+        else -> entry.name.substringAfterLast('.', "").uppercase()
+    }
+    val size = if (entry.isDirectory) {
+        pluralStringResource(R.plurals.browser_items, entry.childCount, entry.childCount)
+    } else {
+        formatSize(context, entry.sizeBytes)
+    }
+    val modified = DateUtils.formatDateTime(
+        context, entry.modifiedMs,
+        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR,
+    )
+    val previewable = !entry.isDirectory &&
+        (entry.mimeType.startsWith("image/") || entry.mimeType.startsWith("video/") || entry.mimeType.startsWith("audio/"))
+    // A larger picture than the row thumbnail, loaded once for this dialog.
+    val cover by produceState<ImageBitmap?>(null, entry.path) {
+        if (previewable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            value = withContext(Dispatchers.IO) { loadThumb(entry, 640) }
+        }
+    }
+    val dimensions by produceState<String?>(null, entry.path) {
+        value = withContext(Dispatchers.IO) { dimensionsOf(entry) }
+    }
+    val badge = when {
+        entry.isDirectory -> stringResource(R.string.fm_info_folder)
+        else -> entry.name.substringAfterLast('.', "").uppercase().ifEmpty { type }
+    }
+    val container = MaterialTheme.colorScheme.surfaceContainerHigh
+    val accent = AppTheme.extra.accent
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(shape = RoundedCornerShape(28.dp), color = container) {
+            Column {
+                // Picture (or the type icon) fading into the card, with the name over the fade.
+                Box(Modifier.fillMaxWidth().height(170.dp)) {
+                    val shown = cover
+                    if (shown != null) {
+                        Image(shown, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    } else {
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                            Icon(iconFor(entry), null, Modifier.size(56.dp), tint = accent)
+                        }
+                    }
+                    Box(
+                        Modifier.matchParentSize().background(
+                            Brush.verticalGradient(0.35f to Color.Transparent, 1f to container),
+                        ),
+                    )
+                    Text(
+                        entry.name,
+                        Modifier.align(Alignment.BottomStart).padding(horizontal = 22.dp),
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Column(Modifier.padding(horizontal = 22.dp).padding(top = Dimens.Sm, bottom = 22.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        InfoPill(size)
+                        InfoPill(badge)
+                        dimensions?.let { InfoPill(it) }
+                    }
+                    Spacer(Modifier.height(Dimens.Md))
+                    InfoLine(stringResource(R.string.fm_info_modified), modified)
+                    InfoLine(stringResource(R.string.fm_info_location), entry.path) {
+                        IconButton(
+                            onClick = {
+                                val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(entry.name, entry.path))
+                                // Android 13 and later show their own "copied" confirmation.
+                                if (Build.VERSION.SDK_INT < 33) {
+                                    android.widget.Toast.makeText(context, R.string.fm_info_copied, android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            Modifier.size(36.dp),
+                        ) {
+                            Icon(
+                                Icons.Outlined.ContentCopy,
+                                contentDescription = stringResource(R.string.fm_info_copy_location),
+                                Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Row(Modifier.padding(top = Dimens.Md), horizontalArrangement = Arrangement.spacedBy(Dimens.Sm)) {
+                        if (!entry.isDirectory) {
+                            // Outlined pill with a line icon, same size as the Done button beside it.
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = {
+                                    if (!FileActions.share(context, listOf(entry))) {
+                                        android.widget.Toast.makeText(context, R.string.fm_no_app, android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                modifier = Modifier.weight(1f).heightIn(min = Dimens.ButtonHeight),
+                                shape = RoundedCornerShape(Dimens.PillRadius),
+                                // The theme's outline colour is too faint on this card, so use the text colour at half strength.
+                                border = androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)),
+                                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                ),
+                            ) {
+                                Icon(Icons.Outlined.Share, contentDescription = null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.fm_share), style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                        PrimaryButton(stringResource(R.string.action_done), onDismiss, Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoPill(text: String) {
+    // Same chip as the size badge on the photo grid tiles (`MediaTile`).
+    Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surface) {
+        Text(text, Modifier.padding(horizontal = 6.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    }
+}
+
+/** One label and value with a hairline above; [trailing] is for an action such as copy. */
+@Composable
+private fun InfoLine(label: String, value: String, trailing: @Composable (() -> Unit)? = null) {
+    Column {
+        Hairline()
+        Row(Modifier.fillMaxWidth().padding(vertical = Dimens.Sm), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.width(78.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
+            trailing?.invoke()
+        }
+    }
+}
+
+/** "width × height" for a photo or video, or null when unknown. */
+private fun dimensionsOf(entry: BrowserEntry): String? = try {
+    when {
+        entry.mimeType.startsWith("image/") -> {
+            val options = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(entry.path, options)
+            if (options.outWidth > 0 && options.outHeight > 0) "${options.outWidth} × ${options.outHeight}" else null
+        }
+
+        entry.mimeType.startsWith("video/") -> {
+            val retriever = android.media.MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(entry.path)
+                val w = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                val h = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+                if (w != null && h != null) "$w × $h" else null
+            } finally {
+                retriever.release()
+            }
+        }
+
+        else -> null
+    }
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    null
 }
 
 /** Asks before deleting; nothing is removed until [onConfirm]. */
@@ -705,7 +885,7 @@ internal fun BrowserRow(
                 .fillMaxWidth()
                 .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick)
                 .heightIn(min = 64.dp)
-                .padding(vertical = Dimens.Sm),
+                .padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
         ) {
@@ -734,9 +914,9 @@ private class Thumb(val bitmap: ImageBitmap?)
 private val thumbCache = android.util.LruCache<String, Thumb>(300)
 
 @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
-private fun loadThumb(entry: BrowserEntry): ImageBitmap? {
+private fun loadThumb(entry: BrowserEntry, px: Int = 192): ImageBitmap? {
     val file = File(entry.path)
-    val size = android.util.Size(192, 192)
+    val size = android.util.Size(px, px)
     return try {
         when {
             entry.mimeType.startsWith("image/") -> ThumbnailUtils.createImageThumbnail(file, size, null)

@@ -339,6 +339,15 @@
     <string name="fm_copy">Copy</string>
     <string name="fm_move">Move</string>
     <string name="fm_rename">Rename</string>
+    <string name="fm_info">Info</string>
+    <string name="fm_info_name">Name</string>
+    <string name="fm_info_type">Type</string>
+    <string name="fm_info_size">Size</string>
+    <string name="fm_info_modified">Modified</string>
+    <string name="fm_info_location">Location</string>
+    <string name="fm_info_folder">Folder</string>
+    <string name="fm_info_copied">Location copied</string>
+    <string name="fm_info_copy_location">Copy location</string>
     <string name="fm_delete">Delete</string>
     <string name="fm_share">Share</string>
     <string name="fm_new_folder">New folder</string>

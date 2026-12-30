@@ -339,6 +339,15 @@
     <string name="fm_copy">कॉपी करें</string>
     <string name="fm_move">ले जाएँ</string>
     <string name="fm_rename">नाम बदलें</string>
+    <string name="fm_info">जानकारी</string>
+    <string name="fm_info_name">नाम</string>
+    <string name="fm_info_type">प्रकार</string>
+    <string name="fm_info_size">आकार</string>
+    <string name="fm_info_modified">संशोधित</string>
+    <string name="fm_info_location">स्थान</string>
+    <string name="fm_info_folder">फ़ोल्डर</string>
+    <string name="fm_info_copied">स्थान कॉपी किया गया</string>
+    <string name="fm_info_copy_location">स्थान कॉपी करें</string>
     <string name="fm_delete">हटाएँ</string>
     <string name="fm_share">शेयर करें</string>
     <string name="fm_new_folder">नया फ़ोल्डर</string>

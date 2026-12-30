@@ -133,6 +133,7 @@ fun StorageScreen(
             viewModel.toggleSelect(entry.path)
         },
         onRename = { dialog = StorageDialog.Rename },
+        onInfo = { dialog = StorageDialog.Info },
         onDelete = { dialog = StorageDialog.Delete },
         onShare = { if (!FileActions.share(context, selectedEntries)) viewModel.showNoApp() },
     )
@@ -152,7 +153,11 @@ fun StorageScreen(
 
         is StorageUiState.Ready -> StorageContent(
             data = s.data,
-            onNavigate = onNavigate,
+            // The ViewModel outlives the screen on the back stack, so unselect before leaving or the tick is still there on return.
+            onNavigate = { route ->
+                viewModel.clearSelection()
+                onNavigate(route)
+            },
             onBack = { if (selected.isNotEmpty()) viewModel.clearSelection() else onBack() },
             modifier = modifier,
             selected = selected,
@@ -180,11 +185,13 @@ fun StorageScreen(
             onSubmit = viewModel::renameSelected,
         )
 
+        StorageDialog.Info -> selectedEntries.singleOrNull()?.let { InfoDialog(it) { dialog = null } }
+
         null -> Unit
     }
 }
 
-private enum class StorageDialog { Delete, Rename }
+private enum class StorageDialog { Delete, Rename, Info }
 
 /** Header and the one banner stay at the top; the rest scrolls. */
 @Composable

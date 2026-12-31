@@ -1,5 +1,6 @@
 package com.app.spacesaver.ui.components
 
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -98,6 +99,17 @@ fun IconChip(icon: Painter, modifier: Modifier = Modifier, size: Dp = Dimens.Ico
 }
 
 /**
+ * Widens a row that sits inside the screen gutter out to both screen edges, so it can be tapped and highlights
+ * across the whole width. Put the same gutter back as padding after the click modifier.
+ */
+fun Modifier.bleedIntoGutter(gutter: Dp = Dimens.ScreenGutter): Modifier = layout { measurable, constraints ->
+    val extra = gutter.roundToPx()
+    val width = constraints.maxWidth + extra * 2
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(-extra, 0) }
+}
+
+/**
  * Icon chip, title, optional subtitle, optional trailing text and an arrow, over a hairline.
  * Place it inside a column that already has the screen gutter.
  */
@@ -112,15 +124,19 @@ fun ActionRow(
     /** Rows that sit side by side use the same [minHeight] and [subtitleMaxLines] so they all come out the same size. */
     minHeight: Dp = 64.dp,
     subtitleMaxLines: Int = Int.MAX_VALUE,
+    /** False where rows sit side by side, so one row's tap area does not cover its neighbour. */
+    edgeToEdge: Boolean = true,
 ) {
+    val inset = if (edgeToEdge) Dimens.ScreenGutter else 0.dp
     Column(modifier.fillMaxWidth()) {
         Hairline()
         Row(
             Modifier
                 .fillMaxWidth()
+                .bleedIntoGutter(inset)
                 .clickable(role = Role.Button, onClick = onClick)
                 .heightIn(min = minHeight)
-                .padding(vertical = Dimens.Sm),
+                .padding(horizontal = inset, vertical = Dimens.Sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
         ) {
@@ -233,7 +249,7 @@ fun HeroNumber(
     val number = if (cut > 0) text.substring(0, cut) else text
     val unit = if (cut > 0) text.substring(cut + 1) else ""
     Row(modifier, verticalAlignment = Alignment.Bottom) {
-        Text(number, style = numberStyle, maxLines = 1)
+        Text(number, style = numberStyle, fontWeight = FontWeight.Medium, maxLines = 1)
         if (unit.isNotEmpty()) {
             Text(
                 unit,

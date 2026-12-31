@@ -1,14 +1,13 @@
 package com.app.spacesaver.ui.settings
 
-import android.Manifest
+import com.app.spacesaver.ui.components.bleedIntoGutter
+import kotlinx.coroutines.launch
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Application
 import android.app.LocaleManager
 import android.os.Build
 import android.os.LocaleList
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,14 +23,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,8 +48,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -63,7 +56,6 @@ import com.app.spacesaver.ads.AdFreeCard
 import com.app.spacesaver.ads.AdsManager
 import com.app.spacesaver.data.AppPreferences
 import com.app.spacesaver.data.ThemeMode
-import com.app.spacesaver.reminder.StorageReminder
 import com.app.spacesaver.ui.components.Hairline
 import com.app.spacesaver.ui.components.Kicker
 import com.app.spacesaver.ui.components.ScreenHeader
@@ -74,7 +66,6 @@ import com.app.spacesaver.ui.theme.SpaceSaverTheme
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = AppPreferences(app)
@@ -82,19 +73,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val theme: StateFlow<ThemeMode> = prefs.themeMode.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.System
     )
-    val reminder: StateFlow<Boolean> =
-        prefs.reminderEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun setTheme(mode: ThemeMode) {
         viewModelScope.launch { prefs.setThemeMode(mode) }
-    }
-
-    fun setReminder(enabled: Boolean) {
-        viewModelScope.launch {
-            prefs.setReminderEnabled(enabled)
-            val app = getApplication<Application>()
-            if (enabled) StorageReminder.schedule(app) else StorageReminder.cancel(app)
-        }
     }
 }
 
@@ -104,43 +85,22 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenLegal: () -> Unit,
+    onOpenWidgets: () -> Unit,
+    onOpenReminders: () -> Unit,
     viewModel: SettingsViewModel = viewModel(),
 ) {
     val context = LocalContext.current
     val theme by viewModel.theme.collectAsStateWithLifecycle()
-    val reminder by viewModel.reminder.collectAsStateWithLifecycle()
-    var canNotify by remember { mutableStateOf(StorageReminder.canNotify(context)) }
-    // The user may change the notification permission in Android settings and come back.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        canNotify = StorageReminder.canNotify(context)
-    }
-
-    val askNotifications =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            canNotify = granted
-            // Turn the reminder on only if the user allowed notifications; otherwise nothing could ever be shown.
-            if (granted) viewModel.setReminder(true)
-        }
-
     // The ad-related pieces are passed in as slots so the content itself stays previewable.
     val privacyRequired by AdsManager.privacyOptionsRequired.collectAsStateWithLifecycle()
     SettingsContent(
         theme = theme,
-        reminderOn = reminder && canNotify,
-        reminderBlocked = reminder && !canNotify,
         onBack = onBack,
         onOpenHistory = onOpenHistory,
         onOpenLegal = onOpenLegal,
+        onOpenWidgets = onOpenWidgets,
+        onOpenReminders = onOpenReminders,
         onThemeSelect = { viewModel.setTheme(it) },
-        onReminderChange = { want ->
-            if (!want) {
-                viewModel.setReminder(false)
-            } else if (canNotify) {
-                viewModel.setReminder(true)
-            } else if (Build.VERSION.SDK_INT >= 33) {
-                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        },
         languageRow = if (Build.VERSION.SDK_INT >= 33) ({ LanguageRow() }) else null,
         adFreeCard = { AdFreeCard() },
         // Required by Google's consent rules; shown only where the consent form says so.
@@ -152,13 +112,12 @@ fun SettingsScreen(
 @Composable
 private fun SettingsContent(
     theme: ThemeMode,
-    reminderOn: Boolean,
-    reminderBlocked: Boolean,
     onBack: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenLegal: () -> Unit,
+    onOpenWidgets: () -> Unit,
+    onOpenReminders: () -> Unit,
     onThemeSelect: (ThemeMode) -> Unit,
-    onReminderChange: (Boolean) -> Unit,
     languageRow: (@Composable () -> Unit)?,
     adFreeCard: @Composable () -> Unit,
     showAdPrivacy: Boolean,
@@ -198,12 +157,9 @@ private fun SettingsContent(
                 )
                 languageRow?.invoke()
 
-                SectionLabel(R.string.settings_section_reminders)
-                ReminderRow(
-                    on = reminderOn,
-                    blocked = reminderBlocked,
-                    onChange = onReminderChange,
-                )
+                SectionLabel(R.string.widgets_section_tools)
+                LinkRow(R.string.reminders_title, onOpenReminders)
+                LinkRow(R.string.widgets_settings_row, onOpenWidgets)
                 Spacer(Modifier.height(Dimens.Md))
                 adFreeCard()
 
@@ -316,8 +272,10 @@ private fun PickerRow(
         Row(
             Modifier
                 .fillMaxWidth()
+                .bleedIntoGutter()
                 .heightIn(min = 56.dp)
-                .clickable(role = Role.Button) { open = true },
+                .clickable(role = Role.Button) { open = true }
+                .padding(horizontal = Dimens.ScreenGutter),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.Sm),
         ) {
@@ -381,85 +339,28 @@ private fun PickerRow(
     }
 }
 
-/** Weekly reminder switch. The whole row is the switch, so the tap area is large. */
-@Composable
-private fun ReminderRow(on: Boolean, blocked: Boolean, onChange: (Boolean) -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        Hairline()
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
-                .padding(vertical = Dimens.Sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.settings_reminder),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    stringResource(R.string.settings_reminder_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (blocked) {
-                    Text(
-                        stringResource(R.string.settings_reminder_blocked),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-            // The row handles the click, so the switch itself must not.
-            Switch(
-                checked = on,
-                onCheckedChange = null,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = AppTheme.extra.accent,
-                    checkedBorderColor = AppTheme.extra.accent,
-                    // Default off-state colours vanish against the dark background, so use a clearer thumb and border.
-                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-            )
-        }
-    }
-}
-
 @Preview(showBackground = true, heightDp = 900)
 @Composable
 private fun SettingsScreenPreview() {
-    SpaceSaverTheme { SettingsPreviewContent(ThemeMode.System, reminderOn = true, reminderBlocked = false) }
+    SpaceSaverTheme { SettingsPreviewContent(ThemeMode.System) }
 }
 
 @Preview(showBackground = true, heightDp = 900)
 @Composable
 private fun SettingsScreenDarkPreview() {
-    SpaceSaverTheme(darkTheme = true) { SettingsPreviewContent(ThemeMode.Dark, reminderOn = false, reminderBlocked = false) }
-}
-
-@Preview(showBackground = true, heightDp = 900)
-@Composable
-private fun SettingsScreenReminderBlockedPreview() {
-    SpaceSaverTheme { SettingsPreviewContent(ThemeMode.Light, reminderOn = false, reminderBlocked = true) }
+    SpaceSaverTheme(darkTheme = true) { SettingsPreviewContent(ThemeMode.Dark) }
 }
 
 @Composable
-private fun SettingsPreviewContent(theme: ThemeMode, reminderOn: Boolean, reminderBlocked: Boolean) {
+private fun SettingsPreviewContent(theme: ThemeMode) {
     SettingsContent(
         theme = theme,
-        reminderOn = reminderOn,
-        reminderBlocked = reminderBlocked,
         onBack = {},
         onOpenHistory = {},
         onOpenLegal = {},
+        onOpenWidgets = {},
+        onOpenReminders = {},
         onThemeSelect = {},
-        onReminderChange = {},
         languageRow = null,
         adFreeCard = {},
         showAdPrivacy = true,
@@ -474,8 +375,10 @@ private fun LinkRow(label: Int, onClick: () -> Unit) {
         Row(
             Modifier
                 .fillMaxWidth()
+                .bleedIntoGutter()
                 .heightIn(min = 56.dp)
-                .clickable(role = Role.Button, onClick = onClick),
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = Dimens.ScreenGutter),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(

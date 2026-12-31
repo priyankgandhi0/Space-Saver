@@ -13,7 +13,7 @@ Goal: build steady ad revenue through useful, repeat visits. A policy strike cos
 | Adaptive banner | Category detail, Apps, History     | Separated from nav and buttons                                           |
 | Interstitial    | After user taps **Done** on Result or on the Junk cleaner | See caps below                                                           |
 | Rewarded        | Settings; Phase 2 tools            | Opt-in; reward stated first                                              |
-| App open        | Off in v1                          | Test later, only on genuine returns to the app                           |
+| App open        | Fresh start of the app (added 2026-12-31) | Splash stays up while it loads (5 s at most); not before onboarding is done or during ad-free time |
 
 Use only one banner **or** native ad per screen.
 
@@ -32,7 +32,7 @@ Show only when:
 - the user has seen the result and tapped Done, and
 - an ad is already loaded. Otherwise continue immediately.
 
-Never show on launch, exit, Back, tab switch, scan start, before results, during deletion, or on return from a system permission, uninstall or settings screen.
+Never show an interstitial on launch (the app open ad covers launch), exit, Back, tab switch, scan start, before results, during deletion, or on return from a system permission, uninstall or settings screen.
 
 ---
 ## 3. Features that support ad revenue
@@ -81,9 +81,9 @@ Later option: one-time "Remove ads" purchase through Google Play Billing.
 Prefer mediation over fixed percentage routing: networks can compete on price for each impression, and there is less custom code to maintain.
 
 ### Remote Config
-Same parameter names and JSON shape as our other apps (decided 2026-12-28): two parameters, `ads_flags` and `admob_android`. Only `ads_flags` and `admob_android` are read; `ad_routing`, `meta_android` and `unity_android` are not used (AdMob only, mediation later). Keys from the other apps that SpaceSaver has no use for (for example `app_open_ad_enabled`, `home_banner_enabled`) are ignored.
+Same parameter names and JSON shape as our other apps (decided 2026-12-28): two parameters, `ads_flags` and `admob_android`. Only `ads_flags` and `admob_android` are read; `ad_routing`, `meta_android` and `unity_android` are not used (AdMob only, mediation later). Keys from the other apps that SpaceSaver has no use for (for example `home_banner_enabled`) are ignored.
 
-`admob_android`: `enabled` (`false` switches every ad off) and the four ad unit IDs `banner_ad_unit_id`, `native_ad_unit_id`, `interstitial_ad_unit_id`, `rewarded_ad_unit_id` (decided 2026-12-28, same as our other apps). `app_id` and `environment` are ignored: the AdMob app ID is fixed in the manifest at build time and stays in `gradle.properties` (`admobAppId`). No ad unit ID is stored in the app, debug builds included: put Google's test unit IDs in Remote Config while testing and the real ones for release. A unit with no ID, or a malformed one, requests no ad and takes no space, so nothing shows until the first fetch has finished. Missing or invalid JSON means the built-in defaults.
+`admob_android`: `enabled` (`false` switches every ad off) and the five ad unit IDs `banner_ad_unit_id`, `native_ad_unit_id`, `interstitial_ad_unit_id`, `rewarded_ad_unit_id`, `app_open_ad_unit_id` (decided 2026-12-28, same as our other apps). `app_id` and `environment` are ignored: the AdMob app ID is fixed in the manifest at build time and stays in `gradle.properties` (`admobAppId`). No ad unit ID is stored in the app, debug builds included: put Google's test unit IDs in Remote Config while testing and the real ones for release. A unit with no ID, or a malformed one, requests no ad and takes no space, so nothing shows until the first fetch has finished. Missing or invalid JSON means the built-in defaults.
 
 `ads_flags` value:
 ```json
@@ -93,7 +93,7 @@ Same parameter names and JSON shape as our other apps (decided 2026-12-28): two 
   "native_enabled": true,
   "interstitial_enabled": true,
   "rewarded_enabled": true,
-  "app_open_enabled": false,
+  "app_open_enabled": true,
   "interstitial_min_gap_ms": 180000,
   "interstitial_max_per_day": 4
 }

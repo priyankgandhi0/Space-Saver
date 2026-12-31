@@ -7,6 +7,7 @@ data class AdsConfig(
     val nativeEnabled: Boolean = true,
     val interstitialEnabled: Boolean = true,
     val rewardedEnabled: Boolean = true,
+    val appOpenEnabled: Boolean = true,
     val interstitialMinGapMs: Long = 180_000,
     val interstitialMaxPerDay: Int = 4,
     /** Ad unit IDs from Remote Config (`admob_android`). Blank means "not given". */
@@ -14,6 +15,7 @@ data class AdsConfig(
     val nativeUnitId: String = "",
     val interstitialUnitId: String = "",
     val rewardedUnitId: String = "",
+    val appOpenUnitId: String = "",
 ) {
     companion object {
         const val FIRST_SESSION_ADS = false
@@ -32,6 +34,7 @@ data class AdsConfig(
         nativeUnitId = nativeUnitId.trim().takeIf(AdsPolicy::isUnitId) ?: "",
         interstitialUnitId = interstitialUnitId.trim().takeIf(AdsPolicy::isUnitId) ?: "",
         rewardedUnitId = rewardedUnitId.trim().takeIf(AdsPolicy::isUnitId) ?: "",
+        appOpenUnitId = appOpenUnitId.trim().takeIf(AdsPolicy::isUnitId) ?: "",
     )
 }
 
@@ -86,6 +89,10 @@ object AdsPolicy {
         dayKey = todayKey,
         shownToday = (if (state.dayKey == todayKey) state.shownToday else 0) + 1,
     )
+
+    /** A full-screen ad on a fresh launch. Never before onboarding is finished, and not during ad-free time. */
+    fun appOpenAllowed(config: AdsConfig, onboardingDone: Boolean, adFree: Boolean) =
+        onboardingDone && !adFree && config.adsEnabled && config.appOpenEnabled && config.appOpenUnitId.isNotBlank()
 
     fun bannerAllowed(config: AdsConfig, consent: Boolean, adFree: Boolean) =
         consent && !adFree && config.adsEnabled && config.bannerEnabled

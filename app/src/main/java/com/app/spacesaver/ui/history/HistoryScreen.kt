@@ -193,6 +193,7 @@ private fun sourceIcon(source: String): Painter = painterResource(when (source) 
     "Screenshots" -> R.drawable.ic_screenshot
     "FolderScan" -> R.drawable.ic_scan_a_folder
     "Junk" -> R.drawable.ic_junk_cleaner
+    "Cache" -> R.drawable.ic_clean
     else -> R.drawable.ic_large_files
 })
 
@@ -230,6 +231,7 @@ private fun sourceLabel(source: String): String = stringResource(
         "Screenshots" -> R.string.history_source_screenshots
         "FolderScan" -> R.string.history_source_folder
         "Junk" -> R.string.history_source_junk
+        "Cache" -> R.string.history_source_cache
         else -> R.string.history_source_category
     },
 )

@@ -3,12 +3,15 @@ package com.app.spacesaver.ads
 import android.app.Activity
 import android.content.Context
 import android.os.SystemClock
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
 import com.app.spacesaver.data.AppPreferences
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.appopen.AppOpenAd
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
@@ -22,10 +25,14 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.resume
 
 /**
  * Single entry point for ads: Google UMP consent first, then the Mobile Ads SDK, and only while
@@ -125,6 +132,58 @@ object AdsManager {
         }
     }
 
+    /** True once this process has dealt with its launch ad, so it is offered once per fresh start. */
+    var launchAdDone = false
+        private set
+
+    /**
+     * Shows the full-screen launch ad (AdMob app open) and returns when it is closed. Returns without one if it
+     * is not allowed or does not load in time, so the app is never held for long.
+     */
+    suspend fun showLaunchAd(activity: ComponentActivity) {
+        val prefs = AppPreferences(activity)
+        val c = config.value.clamped()
+        val adFree = System.currentTimeMillis() < prefs.adFreeUntilMs.first()
+        if (AdsPolicy.appOpenAllowed(c, prefs.isOnboardingDone(), adFree)) {
+            val ad = withTimeoutOrNull(LAUNCH_AD_WAIT_MS) {
+                canRequestAds.first { it }
+                loadAppOpen(activity.applicationContext, c.appOpenUnitId)
+            }
+            // Not if the user has already left: an ad must not appear over another app.
+            if (ad != null && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                launchAdDone = true
+                suspendCancellableCoroutine { continuation ->
+                    ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+                        override fun onAdDismissedFullScreenContent() = continuation.resume(Unit)
+                        override fun onAdFailedToShowFullScreenContent(error: AdError) = continuation.resume(Unit)
+                    }
+                    ad.show(activity)
+                }
+            }
+        }
+        launchAdDone = true
+    }
+
+    private suspend fun loadAppOpen(context: Context, unitId: String): AppOpenAd? =
+        suspendCancellableCoroutine { continuation ->
+            AppOpenAd.load(
+                context,
+                unitId,
+                AdRequest.Builder().build(),
+                object : AppOpenAd.AppOpenAdLoadCallback() {
+                    override fun onAdLoaded(ad: AppOpenAd) {
+                        if (continuation.isActive) continuation.resume(ad)
+                    }
+
+                    override fun onAdFailedToLoad(error: LoadAdError) {
+                        if (continuation.isActive) continuation.resume(null)
+                    }
+                },
+            )
+        }
+
+    private const val LAUNCH_AD_WAIT_MS = 5_000L
+
     /** Opens Google's "Ad privacy choices" form (Settings). */
     fun showPrivacyOptions(activity: Activity) {
         UserMessagingPlatform.showPrivacyOptionsForm(activity) { _ ->
@@ -208,6 +267,11 @@ object AdsManager {
         )
     }
 
+    /** Tries again when an earlier load failed, so a screen that offers a rewarded ad can have one ready. */
+    fun preloadRewarded(context: Context) {
+        if (canRequestAds.value) loadRewarded(context)
+    }
+
     /** Plays the rewarded ad. The 30 ad-free minutes are granted only if the user earns the reward. */
     fun showRewarded(activity: Activity) {
         val ad = rewarded ?: return
@@ -222,6 +286,29 @@ object AdsManager {
                 AppPreferences(activity).setAdFreeUntil(System.currentTimeMillis() + AD_FREE_MS)
             }
         }
+    }
+
+    /**
+     * Plays the rewarded ad to unlock one action. [onUnlocked] runs after the ad closes if the reward was earned,
+     * or at once if there is no ad to show, so a missing ad never blocks the user.
+     */
+    fun showRewardedToUnlock(activity: Activity, onUnlocked: () -> Unit) {
+        val ad = rewarded ?: return onUnlocked()
+        rewarded = null
+        _rewardedReady.value = false
+        var earned = false
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdDismissedFullScreenContent() {
+                loadRewarded(activity)
+                if (earned) onUnlocked()
+            }
+
+            override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                loadRewarded(activity)
+                onUnlocked()
+            }
+        }
+        ad.show(activity) { _ -> earned = true }
     }
 
     private val AD_FREE_MS = TimeUnit.MINUTES.toMillis(30)

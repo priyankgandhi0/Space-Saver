@@ -109,6 +109,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -414,6 +415,7 @@ private fun BrowserList(
                     selected = entry.path in state.selected,
                     onClick = { actions.onRowClick(entry) },
                     onLongClick = { actions.onRowLongClick(entry) },
+                    dividerInset = Dimens.ScreenGutter,
                 )
                 if (index == adAfter - 1) NativeAdCard(Modifier.padding(horizontal = Dimens.ScreenGutter), holder = nativeHolder, compact = true)
             }
@@ -439,7 +441,7 @@ private fun SelectionBar(state: BrowserUiState, actions: BrowserActions) {
 @Composable
 internal fun FileSelectionBar(onlyFiles: Boolean, inFolder: Boolean, count: Int, actions: BrowserActions) {
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
-        Hairline()
+        Hairline(Modifier.padding(horizontal = Dimens.ScreenGutter))
         Row(Modifier.fillMaxWidth().padding(horizontal = Dimens.Xs, vertical = Dimens.Xs)) {
             val each = Modifier.weight(1f)
             if (inFolder) BarAction(Icons.Outlined.ContentCopy, R.string.fm_copy, actions.onCopy, each)
@@ -657,7 +659,7 @@ private fun PasteBar(clipboard: BrowserClipboard, actions: BrowserActions) {
     val count = clipboard.paths.size
     val label = pluralStringResource(if (clipboard.move) R.plurals.fm_paste_move else R.plurals.fm_paste_copy, count, count)
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
-        Hairline()
+        Hairline(Modifier.padding(horizontal = Dimens.ScreenGutter))
         Column(
             Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Sm),
             verticalArrangement = Arrangement.spacedBy(Dimens.Xs),
@@ -863,6 +865,9 @@ internal fun BrowserRow(
     selected: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    // Lines up the divider with the row's content where the list itself is edge to edge.
+    dividerInset: Dp = 0.dp,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val detail = if (entry.isDirectory) {
@@ -878,8 +883,8 @@ internal fun BrowserRow(
             DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_YEAR,
         )
     }
-    Column(Modifier.fillMaxWidth()) {
-        Hairline()
+    Column(modifier.fillMaxWidth()) {
+        Hairline(Modifier.padding(horizontal = dividerInset))
         Row(
             Modifier
                 .fillMaxWidth()

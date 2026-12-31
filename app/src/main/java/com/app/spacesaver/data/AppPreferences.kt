@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import com.app.spacesaver.ads.InterstitialState
+import com.app.spacesaver.reminder.StorageAlert
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +44,32 @@ class AppPreferences(context: Context) {
     suspend fun setReminderEnabled(enabled: Boolean) {
         store.edit { it[REMINDER_ENABLED] = enabled }
     }
+
+    /** Storage and cache alerts. Off by default, like the weekly reminder. */
+    val alertsEnabled: Flow<Boolean> = store.data.map { it[ALERTS_ENABLED] ?: false }
+
+    suspend fun setAlertsEnabled(enabled: Boolean) {
+        store.edit { it[ALERTS_ENABLED] = enabled }
+    }
+
+    /** Free space, in GB, under which the storage alert fires. Null until chosen. */
+    val alertFreeGb: Flow<Int?> = store.data.map { it[ALERT_FREE_GB] }
+
+    /** A new limit may be announced at once, so the quiet time starts over. */
+    suspend fun setAlertFreeGb(gb: Int) {
+        store.edit {
+            it[ALERT_FREE_GB] = gb
+            it.remove(lastAlertKey(StorageAlert.AlmostFull))
+        }
+    }
+
+    suspend fun lastAlertMs(alert: StorageAlert): Long = store.data.map { it[lastAlertKey(alert)] ?: 0L }.first()
+
+    suspend fun setLastAlertMs(alert: StorageAlert, ms: Long) {
+        store.edit { it[lastAlertKey(alert)] = ms }
+    }
+
+    private fun lastAlertKey(alert: StorageAlert) = longPreferencesKey("alert_last_${alert.name}")
 
     /** Counts app launches (one per process). Ads stay off in the first one. */
     suspend fun incrementSessionCount(): Int {
@@ -84,5 +111,7 @@ class AppPreferences(context: Context) {
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
+        val ALERT_FREE_GB = intPreferencesKey("alert_free_gb")
+        val ALERTS_ENABLED = booleanPreferencesKey("alerts_enabled")
     }
 }

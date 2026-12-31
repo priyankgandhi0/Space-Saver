@@ -7,9 +7,11 @@ import org.json.JSONObject
  *
  * - `ads_flags`: `ads_enabled`, `interstitial_enabled` (same names as the other apps) plus the
  *   SpaceSaver keys `banner_enabled`, `native_enabled`, `rewarded_enabled`,
- *   `interstitial_min_gap_ms`, `interstitial_max_per_day`. Other keys are ignored.
+ *   `app_open_enabled` (or the other apps' `app_open_ad_enabled`), `interstitial_min_gap_ms`,
+ *   `interstitial_max_per_day`. Other keys are ignored.
  * - `admob_android`: `enabled` (false switches every AdMob ad off) and the ad unit IDs
- *   `banner_ad_unit_id`, `native_ad_unit_id`, `interstitial_ad_unit_id`, `rewarded_ad_unit_id`.
+ *   `banner_ad_unit_id`, `native_ad_unit_id`, `interstitial_ad_unit_id`, `rewarded_ad_unit_id`,
+ *   `app_open_ad_unit_id`.
  *   `app_id` and `environment` are ignored: the app ID is fixed in the manifest at build time.
  *
  * Anything missing, of the wrong type, or not valid JSON keeps the value from [base]. The result
@@ -29,6 +31,8 @@ object AdsConfigParser {
             nativeEnabled = flags?.bool("native_enabled") ?: base.nativeEnabled,
             interstitialEnabled = flags?.bool("interstitial_enabled") ?: base.interstitialEnabled,
             rewardedEnabled = flags?.bool("rewarded_enabled") ?: base.rewardedEnabled,
+            appOpenEnabled = flags?.bool("app_open_enabled") ?: flags?.bool("app_open_ad_enabled")
+                ?: base.appOpenEnabled,
             interstitialMinGapMs = flags?.long("interstitial_min_gap_ms") ?: base.interstitialMinGapMs,
             interstitialMaxPerDay = flags?.long("interstitial_max_per_day")?.toInt()
                 ?: base.interstitialMaxPerDay,
@@ -36,6 +40,7 @@ object AdsConfigParser {
             nativeUnitId = admob?.str("native_ad_unit_id") ?: base.nativeUnitId,
             interstitialUnitId = admob?.str("interstitial_ad_unit_id") ?: base.interstitialUnitId,
             rewardedUnitId = admob?.str("rewarded_ad_unit_id") ?: base.rewardedUnitId,
+            appOpenUnitId = admob?.str("app_open_ad_unit_id") ?: base.appOpenUnitId,
         ).clamped()
     }
 

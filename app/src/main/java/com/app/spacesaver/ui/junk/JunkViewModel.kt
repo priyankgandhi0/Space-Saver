@@ -12,6 +12,7 @@ import com.app.spacesaver.data.JunkScan
 import com.app.spacesaver.data.JunkScanner
 import com.app.spacesaver.data.history.HistoryRepository
 import com.app.spacesaver.data.permissions.JunkAccess
+import com.app.spacesaver.widget.JunkCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -84,6 +85,7 @@ class JunkViewModel(private val app: Application) : AndroidViewModel(app) {
                         onProgress = { checked, found -> _state.value = JunkState.Scanning(checked, found) },
                     )
                 }
+                JunkCache.save(app, scan.totalBytes)
                 holdAtLeast(started, MIN_SCAN_MS)
                 _state.value = JunkState.Ready(scan, setOf(JunkKind.Cache), full)
             } catch (e: CancellationException) {
@@ -130,6 +132,7 @@ class JunkViewModel(private val app: Application) : AndroidViewModel(app) {
                 } catch (_: Exception) {
                     // The history is a convenience; failing to save it must not hide that the cleanup worked.
                 }
+                JunkCache.save(app, (s.scan.totalBytes - result.freedBytes).coerceAtLeast(0L))
                 _state.value = JunkState.Done(result)
             } catch (e: CancellationException) {
                 throw e

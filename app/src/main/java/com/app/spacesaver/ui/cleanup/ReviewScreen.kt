@@ -216,7 +216,7 @@ private fun ReviewContent(
                     )
                 }
             }
-            Hairline()
+            Hairline(Modifier.padding(horizontal = Dimens.ScreenGutter))
             Column(
                 Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = if (landscape) Dimens.Sm else Dimens.Md),
                 verticalArrangement = Arrangement.spacedBy(Dimens.Xs),

@@ -1,5 +1,6 @@
 package com.app.spacesaver.ui.apps
 
+import androidx.compose.foundation.layout.PaddingValues
 import com.app.spacesaver.ads.BannerAd
 
 import android.content.Intent
@@ -173,7 +174,7 @@ private fun AppsContent(
                     )
                 } else {
                     if (!LocalInspectionMode.current) BannerAd(Modifier.padding(horizontal = Dimens.ScreenGutter))
-                    LazyColumn(Modifier.weight(1f).padding(horizontal = Dimens.ScreenGutter)) {
+                    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = Dimens.ScreenGutter)) {
                         items(list, key = { it.packageName }) { app ->
                             AppRow(
                                 name = app.label,

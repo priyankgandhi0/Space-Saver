@@ -70,6 +70,87 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The dialog opened by the Clear cache widget. -->
+        <activity
+            android:name=".widget.ClearCacheActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.SpaceSaver.Dialog" />
+
+        <receiver
+            android:name=".widget.StorageWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_storage_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_storage" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.JunkWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_junk_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_junk" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CacheWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_cache_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_cache" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.RamWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_ram_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_ram" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.QuickWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_quick_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_quick" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.DashboardWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_dashboard_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_dashboard" />
+        </receiver>
+
     </application>
 
 </manifest>

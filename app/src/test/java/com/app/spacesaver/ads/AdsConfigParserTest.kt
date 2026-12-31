@@ -35,10 +35,25 @@ class AdsConfigParserTest {
 
     @Test fun keysFromTheOtherAppsAreIgnored() {
         val c = AdsConfigParser.parse(
-            """{"app_open_ad_enabled":false,"home_banner_enabled":false,"test_device_ids":"ABC"}""",
+            """{"home_banner_enabled":false,"test_device_ids":"ABC"}""",
             null,
         )
         assertEquals(defaults, c)
+    }
+
+    @Test fun appOpenIsReadUnderEitherName() {
+        assertFalse(AdsConfigParser.parse("""{"app_open_enabled":false}""", null).appOpenEnabled)
+        assertFalse(AdsConfigParser.parse("""{"app_open_ad_enabled":false}""", null).appOpenEnabled)
+        val c = AdsConfigParser.parse(null, """{"app_open_ad_unit_id":"ca-app-pub-1/55"}""")
+        assertEquals("ca-app-pub-1/55", c.appOpenUnitId)
+    }
+
+    @Test fun launchAdNeedsOnboardingAUnitAndNoAdFreeTime() {
+        val c = AdsConfig(appOpenUnitId = "ca-app-pub-1/55")
+        assertTrue(AdsPolicy.appOpenAllowed(c, onboardingDone = true, adFree = false))
+        assertFalse(AdsPolicy.appOpenAllowed(c, onboardingDone = false, adFree = false))
+        assertFalse(AdsPolicy.appOpenAllowed(c, onboardingDone = true, adFree = true))
+        assertFalse(AdsPolicy.appOpenAllowed(AdsConfig(), onboardingDone = true, adFree = false))
     }
 
     @Test fun admobDisabledSwitchesEverythingOff() {

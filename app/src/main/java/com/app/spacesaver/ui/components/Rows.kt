@@ -214,9 +214,10 @@ fun AppRow(
         Row(
             Modifier
                 .fillMaxWidth()
+                .bleedIntoGutter()
                 .heightIn(min = Dimens.MinTouchTarget)
                 .clickable(onClick = onClick)
-                .padding(vertical = Dimens.Md),
+                .padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
         ) {
@@ -252,7 +253,7 @@ fun SelectionBar(
 ) {
     if (count == 0) return
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
-        Hairline()
+        Hairline(Modifier.padding(horizontal = Dimens.ScreenGutter))
         Row(
             Modifier.padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Md),
             verticalAlignment = Alignment.CenterVertically,

@@ -1,6 +1,12 @@
 package com.app.spacesaver
 
+import android.content.Intent
 import android.os.Bundle
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.app.spacesaver.navigation.Routes
+import com.app.spacesaver.widget.WidgetUpdater
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
@@ -19,12 +25,29 @@ import com.app.spacesaver.ads.AdsManager
 import com.app.spacesaver.data.AppPreferences
 import com.app.spacesaver.data.ThemeMode
 import com.app.spacesaver.navigation.AppNavHost
+import com.app.spacesaver.ui.onboarding.SplashScreen
 import com.app.spacesaver.ui.theme.SpaceSaverTheme
 import android.graphics.Color
 
 class MainActivity : ComponentActivity() {
+    private var widgetRoute by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        widgetRoute = Routes.fromOutside(intent.getStringExtra(EXTRA_ROUTE))
+    }
+
+    /** Leaving the app: bring the widgets up to date with whatever was just cleaned or changed. */
+    override fun onStop() {
+        super.onStop()
+        WidgetUpdater.refresh(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Not after a rotation: the intent was already followed.
+        if (savedInstanceState == null) widgetRoute = Routes.fromOutside(intent.getStringExtra(EXTRA_ROUTE))
         enableEdgeToEdge()
         AdsManager.start(this)
         setContent {
@@ -38,6 +61,8 @@ class MainActivity : ComponentActivity() {
                     ThemeMode.Light -> false
                     ThemeMode.Dark -> true
                 }
+                // Home screen widgets use the app's theme too.
+                LaunchedEffect(mode) { WidgetUpdater.refresh(applicationContext) }
                 // Bar icons follow the app's theme, not the phone's: white in dark, black in light.
                 DisposableEffect(dark) {
                     enableEdgeToEdge(
@@ -57,10 +82,24 @@ class MainActivity : ComponentActivity() {
                 SpaceSaverTheme(darkTheme = dark) {
                     // Sets the default text colour to onBackground for every screen.
                     Surface(color = MaterialTheme.colorScheme.background) {
-                        AppNavHost()
+                        // On a fresh start the splash stays up while the launch ad loads and shows.
+                        var launching by remember { mutableStateOf(!AdsManager.launchAdDone) }
+                        if (launching) {
+                            SplashScreen()
+                            LaunchedEffect(Unit) {
+                                AdsManager.showLaunchAd(this@MainActivity)
+                                launching = false
+                            }
+                        } else {
+                            AppNavHost(widgetRoute = widgetRoute, onWidgetRouteHandled = { widgetRoute = null })
+                        }
                     }
                 }
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_ROUTE = "route"
     }
 }

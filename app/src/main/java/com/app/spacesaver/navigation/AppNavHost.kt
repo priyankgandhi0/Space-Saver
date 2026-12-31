@@ -34,6 +34,10 @@ import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.app.spacesaver.ui.reminders.RemindersScreen
+import com.app.spacesaver.ui.widgets.CacheResultScreen
+import com.app.spacesaver.ui.widgets.WidgetsScreen
 import androidx.navigation.compose.rememberNavController
 import com.app.spacesaver.ads.AdsManager
 import com.app.spacesaver.data.AppPreferences
@@ -78,7 +82,12 @@ private val cleanupRoutes = setOf(
 )
 
 @Composable
-fun AppNavHost(navController: NavHostController = rememberNavController()) {
+fun AppNavHost(
+    navController: NavHostController = rememberNavController(),
+    /** A screen asked for by a widget, opened once the app is past its start screens. */
+    widgetRoute: String? = null,
+    onWidgetRouteHandled: () -> Unit = {},
+) {
     val context = LocalContext.current
     val access = remember { AccessChecker(context) }
     // Shared by Large files, Review and Result so the selection carries across them.
@@ -145,6 +154,17 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         val needsAccess = (route in mediaRoutes || isMediaCategory) &&
             listOf(MediaType.Image, MediaType.Video, MediaType.Audio).all { access.mediaAccess(it) == MediaAccess.None }
         navController.navigateTo(if (needsAccess) Routes.PERMISSION else route)
+    }
+
+    val current = navController.currentBackStackEntryAsState().value?.destination?.route
+    LaunchedEffect(widgetRoute, current) {
+        val waiting = current == null || current == Routes.SPLASH || current == Routes.ONBOARDING || current == Routes.FILES_ACCESS
+        if (widgetRoute != null && !waiting) {
+            // Start from Home, so Back leads there and not to whatever was open before.
+            navController.popBackStack(Routes.HOME, inclusive = false)
+            if (widgetRoute != Routes.HOME) navigate(widgetRoute)
+            onWidgetRouteHandled()
+        }
     }
 
     // No bottom bar: Home opens everything. Settings opens from the gear on Home, Apps from its Unused apps row.
@@ -355,6 +375,19 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     onBack = { navController.popBackStack() },
                     onOpenHistory = { navController.navigate(Routes.HISTORY) },
                     onOpenLegal = { navController.navigate(Routes.LEGAL) },
+                    onOpenWidgets = { navController.navigate(Routes.WIDGETS) },
+                    onOpenReminders = { navController.navigate(Routes.REMINDERS) },
+                )
+            }
+            composable(Routes.REMINDERS) { RemindersScreen(onBack = { navController.popBackStack() }) }
+            composable(Routes.WIDGETS) { WidgetsScreen(onBack = { navController.popBackStack() }) }
+            composable(
+                Routes.CACHE_RESULT_PATTERN,
+                arguments = listOf(navArgument(Routes.CACHE_RESULT_ARG) { type = NavType.LongType }),
+            ) { entry ->
+                CacheResultScreen(
+                    freedBytes = entry.arguments?.getLong(Routes.CACHE_RESULT_ARG) ?: 0L,
+                    onDone = { navController.popBackStack() },
                 )
             }
             composable(Routes.HISTORY) { HistoryScreen(onBack = { navController.popBackStack() }) }

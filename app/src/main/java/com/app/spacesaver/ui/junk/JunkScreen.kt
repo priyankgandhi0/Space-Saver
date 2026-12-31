@@ -1,5 +1,6 @@
 package com.app.spacesaver.ui.junk
 
+import com.app.spacesaver.ui.components.bleedIntoGutter
 import android.Manifest
 import android.app.Activity
 import android.content.res.Configuration
@@ -281,7 +282,7 @@ private fun JunkContent(
         }
         // Fixed at the bottom, outside the scrolling list.
         (state as? JunkState.Ready)?.takeIf { !it.scan.isEmpty }?.let { s ->
-            Hairline()
+            Hairline(Modifier.padding(horizontal = Dimens.ScreenGutter))
             PrimaryButton(
                 stringResource(R.string.junk_clean_action, formatSize(context, s.selectedBytes)),
                 onClick = { confirmClean = true },
@@ -429,7 +430,10 @@ private fun CategoryRow(
           Hairline()
           Column {
             Row(
-                Modifier.clickable(enabled = !empty) { expanded = !expanded }.padding(vertical = Dimens.Sm),
+                Modifier
+                    .bleedIntoGutter()
+                    .clickable(enabled = !empty) { expanded = !expanded }
+                    .padding(horizontal = Dimens.ScreenGutter, vertical = Dimens.Sm),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Dimens.Md),
             ) {

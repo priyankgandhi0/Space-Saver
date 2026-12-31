@@ -10,7 +10,7 @@ Ads and policy: [`docs/ADS_AND_POLICY.md`](docs/ADS_AND_POLICY.md)
 - Phase 8 is done: Hindi and Gujarati with an in-app language picker; headings, touch targets and font scale (follows the system size, capped at 130%). TalkBack is out of scope. The Home legend rows are 32dp, below the 48dp guideline, on purpose.
 - Phase 9 (Ads) is done with Google test ads, tested on the emulator and the Redmi. Release builds stay blocked until real AdMob IDs are set.
 - All files access replaces the folder picker (2026-12-28): onboarding ends with an access screen; documents come from shared storage. Tested on the emulator only.
-- Junk cleaner (new, 2026-12-28): in-app screen is built and tested on the emulator. Home-screen widgets ("Cleanable memory", "Occupied RAM") come after it. Not tested on the Redmi yet.
+- Junk cleaner (new, 2026-12-28): in-app screen is built and tested on the emulator. Home-screen widgets are built (2026-12-31, see the Log). Not tested on the Redmi yet.
 - File manager (started 2026-12-29): the user wants a real file manager so Google Play accepts All files access (file managers are an allowed use; a cleaner alone is risky). Plan, one step at a time: (1) Storage page + Home "Browse" chip, (2) folder browser, (3) file operations, (4) search, (5) categories/recent/favorites, (6) access explanation screen. Steps 1 to 6 are built (step 4, search, came with step 2); see the Log.
 - UI polish and landscape (2026-12-30): outlined icons, a preview in every screen file, tabs reopen on the first tab, bundled Google Sans Flex, landscape layouts for Home, Storage, Review and the tile grids, an X in the header while ticking, and native/banner ad changes. All compiled; the user looked at screenshots on the emulator/device for several of them, but no test run and no details were recorded (see the 2026-12-30 entries in the Log).
 - **Next step:** File manager Play Console work (All files access declaration, demo video, store listing; see the Log), then Phase 11, full testing on emulator and real phones. Before release: create the real AdMob app, ad units and GDPR message in the AdMob console and uncomment `admobAppId` in `gradle.properties` and set the real app ID, and put the four unit IDs in `admob_android` in Remote Config. While testing, `admob_android` must hold Google's test unit IDs (the app has none); ads cannot show until it is published.
@@ -100,7 +100,7 @@ A failure here can cost users their files. All must pass before release.
 | Name                 | SpaceSaver                                                                                                                                                                                                                                                                                     |
 | Colours              | Indigo primary, teal accent; editable in `AppColors.kt`                                                                                                                                                                                                                                        |
 | All files access     | Used (decided 2026-12-28, by the user): documents, Folder scan and the junk cleaner read shared storage directly. The folder picker is removed, with no fallback. Asked once after onboarding and again on the lists that need it. Play may restrict this permission (see Before Play release) |
-| Cache clearing in v1 | Per app, through Android settings                                                                                                                                                                                                                                                              |
+| Cache clearing in v1 | Per app, through Android settings. Added 2026-12-31: all apps at once through Android's own prompt (Android 11+, All files access), from the widgets and the cache alert                                                                                                                       |
 | Onboarding ads       | None                                                                                                                                                                                                                                                                                           |
 | Ad network at launch | AdMob only; mediation later                                                                                                                                                                                                                                                                    |
 | Remote Config        | Same two JSON parameters as the user's other apps: `ads_flags` and `admob_android` (decided 2026-12-28). `ad_routing`, `meta_android`, `unity_android` are not read                                                                                                                            |
@@ -111,7 +111,7 @@ A failure here can cost users their files. All must pass before release.
 - [ ] Name availability: Play, trademark, domain
 - [ ] Support email and developer website
 - [x] Firebase: project `spacesaver-e492b`
-- [ ] Final logo
+- [x] Final logo
 
 ## Before Play release
 - [ ] Check which remaining permissions still need a Play declaration: `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` (Photo and video permissions form), `PACKAGE_USAGE_STATS`, `REQUEST_DELETE_PACKAGES`. `MANAGE_EXTERNAL_STORAGE` is back (junk cleaner, documents): it needs a Play Console declaration and a cleaner may not qualify. NOT checked against Google's current policy; if refused, the documents list and junk cleaner lose their access
@@ -137,13 +137,10 @@ A failure here can cost users their files. All must pass before release.
 - Similar photos (rewarded 24-hour unlock)
 - Video compressor (rewarded extra compressions)
 - One-time "Remove ads" purchase
-- Clear all app caches (needs All files access approval)
 - AdMob mediation with additional networks. Unity and Meta can be added later without changing what is built: either through AdMob mediation (adapters, recommended) or as direct SDKs with `ad_routing`, `meta_android` and `unity_android` like the user's other apps (needs routing code and more release checks)
 - Force-update flag like `min_app_version` in the user's other apps (not in the plan yet)
 - Storage forecast: "at your current pace you will fill up in about N days", from saved free-space readings. Needs a few days of history and must be labelled an estimate. None of the cleaners checked in research advertise it.
 - App-specific media cleanup (for example chat apps), only where MediaStore or a user-picked folder allows it
-- Home-screen storage widget
-- Material 3 Expressive components (LoadingIndicator, wavy progress) once confirmed stable in our Compose version
 
 ## Open items (not verified yet)
 Collected from the log below. Remove a line when it is checked.
@@ -165,7 +162,6 @@ Everything else in Phases 4 and 5 is working (user, Redmi). Only these two check
 
 **Other**
 - Legal text is a draft and needs review; contact email `support@example.com` is a placeholder (also in "Before Play release")
-- Reminder notification uses the launcher icon as its small icon (`R.mipmap.ic_launcher`), which Android draws as a generic tile; replace it with a monochrome notification icon before release
  
 ## Log
 Newest last inside each group. Names used at the time: `FileListScreen` was `LargeFilesScreen` before 2026-12-25.
@@ -422,3 +418,31 @@ Newest last inside each group. Names used at the time: `FileListScreen` was `Lar
 - "Reshuffle" loader (the user picked it from animated options): `ui/components/StorageLoader.kt`, the logo's bar with segments growing and shrinking. `StateView` uses it for Loading and for Progress without a value. The sizes are decoration, not storage figures.
 - Not changed: the circular ring on the Scanning screen (waiting for the user's decision).
 - Checked: debug build passes and the Compose preview renders the first frame. Not checked: the animation on a device, dark theme.
+
+### Home-screen widgets (2026-12-31)
+- Six `RemoteViews` widgets (`widget/`): Storage, Cleanable junk, Clear cache, Memory (info only, no boost button), Quick actions, Dashboard. No new dependency.
+- A Widgets screen (with a native ad) pins them. It opens from a new "Tools" box on Home and from Settings. No header icon on Home.
+- Clear cache opens Android's own prompt for all apps (Android 11+, needs All files access), then shows the measured freed space. No ad on the floating dialog; the details screen in the app has one.
+- Checked on the Pixel 4 emulator: debug build and 102 unit tests pass; pinning Storage and Clear cache; the clear-cache flow removed a 100 MB test file from another app's cache and reported 105 MB; previews in dark and light; Storage and Clear cache on the home screen in light.
+- Android's prompt left a test file in SpaceSaver's own cache in place, so our own cache is not part of the freed figure.
+- Not checked: Junk, Memory, Quick actions and Dashboard placed on the home screen; widget button taps (only Clear cache was tapped); landscape; Hindi and Gujarati layouts; the no-access state; Android 10 and older; a real phone, including pinning on the Redmi.
+- The system widget picker shows placeholder layouts without figures; the in-app Add shows real ones.
+- The Storage widget has a "Storage" title (2026-12-31).
+- Storage and Memory widgets restyled (2026-12-31): tinted gradient card with border, coloured title, thicker glowing ring; Memory shows only the title, ring and percentage (the time and "x of y" were removed at the user's request). Checked: debug build, unit tests, in-app previews (Storage and Memory in light; final Storage size in dark not re-viewed). Not checked: on the home screen, Hindi, Gujarati, a real phone.
+- Cleanable junk (amber) and Clear cache (cyan) widgets restyled to match (2026-12-31).
+- Cleanable junk widget is now 4 × 1 (was 4 × 2). A copy already on a home screen keeps its old size until resized or added again. The "Checked <time>" line is removed. Its heading is just "Junk", in smaller text, with more space above and below.
+- Adding a widget from the Widgets screen asks to watch a rewarded ad first (2026-12-31). No dialog when no ad is loaded or during ad-free time. Widgets added from the launcher's own picker are not gated. Hindi and Gujarati texts need review.
+- App open ad on every fresh start (2026-12-31): the splash stays up while it loads (5 s at most). Not before onboarding is done or during ad-free time. Needs `app_open_ad_unit_id` in `admob_android` and `app_open_enabled` not false in `ads_flags`. Not seen on a device yet.
+- Widgets redesigned to match the app (2026-12-31): app background and thin outline, Google Sans Flex (text drawn as bitmaps, since widgets cannot use bundled fonts), spaced capital labels, light numbers, the Home storage bar, icon chips and pill buttons. Replaces the gradient/glow and ring styles.
+- Dashboard legend wraps like the one on Home, using the placed widget's width (2026-12-31).
+- Widget storage bar uses the same height, corners and gaps as Home (2026-12-31).
+- Big numbers use Medium weight on Home, Storage, History, both result screens and the widgets (Bold looked too bulky); units stay as they were (2026-12-31).
+- Widgets screen shows the storage bar loader in each preview while its figures load (2026-12-31).
+- Storage and cache alerts (2026-12-31): a second switch in Settings, off by default. A daily check sends at most one notification: storage 90% full (not again for 3 days) or all app cache 1 GB or more (needs Usage access, not again for 7 days). hi/gu strings unreviewed. The weekly reminder is unchanged.
+- Settings (2026-12-31): alerts, weekly reminder and Home screen widgets are grouped under "Tools", above the ad-free card.
+- Reminders screen (2026-12-31, option A from mockups): both notification switches and a slider for the storage alert (free space below X GB, 1 GB to half the storage, default a tenth; replaces the fixed 90%). Opened from a new tile in Tools on Home and a row in Settings. hi/gu strings unreviewed.
+- Reminders screen shows a native ad below the settings (2026-12-31).
+- File browser row dividers are inset to line up with the rows (2026-12-31).
+- Rows on Home, Clean and Storage can be tapped to the screen edges; their dividers stay inset (2026-12-31).
+- Settings rows (Language and the links) can be tapped to the screen edges too (2026-12-31).
+- Whole app pass (2026-12-31): tappable rows (Reminders, Apps, Junk groups too) highlight to the screen edges, and row and bottom-bar dividers are inset.

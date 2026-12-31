@@ -44,6 +44,19 @@ object Routes {
     const val APP_DETAIL_PATTERN = "$APP_DETAIL/{$APP_DETAIL_ARG}"
 
     fun appDetail(packageName: String) = "$APP_DETAIL/${Uri.encode(packageName)}"
+    const val WIDGETS = "widgets"
+    const val REMINDERS = "reminders"
+    const val CACHE_RESULT = "cache_result"
+    const val CACHE_RESULT_ARG = "bytes"
+    const val CACHE_RESULT_PATTERN = "$CACHE_RESULT/{$CACHE_RESULT_ARG}"
+
+    fun cacheResult(bytes: Long) = "$CACHE_RESULT/$bytes"
+
+    /** The routes a widget or notification may open. The launcher activity is exported, so anything else is ignored. */
+    fun fromOutside(route: String?): String? = route?.takeIf {
+        it in setOf(HOME, STORAGE, JUNK, LARGE_FILES, DUPLICATES, APPS) || Regex("$CACHE_RESULT/\\d{1,15}").matches(it)
+    }
+
     const val HISTORY = "history"
     const val SETTINGS = "settings"
     const val LEGAL = "legal"

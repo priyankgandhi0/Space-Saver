@@ -1,5 +1,6 @@
 package com.app.spacesaver.ui.storage
 
+import com.app.spacesaver.ui.components.bleedIntoGutter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
@@ -40,7 +41,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.app.spacesaver.ui.components.IconChip
 import androidx.compose.foundation.clickable
@@ -84,6 +84,7 @@ import com.app.spacesaver.data.model.MediaTotals
 import com.app.spacesaver.data.model.StorageSummary
 import com.app.spacesaver.navigation.Routes
 import com.app.spacesaver.ui.components.ActionRow
+import com.app.spacesaver.ui.components.BoxTile
 import com.app.spacesaver.ui.components.CategoryBar
 import com.app.spacesaver.ui.components.CategorySegment
 import com.app.spacesaver.ui.components.HeroNumber
@@ -335,7 +336,7 @@ fun StorageContent(
                     tiles.chunked(if (landscape) 3 else TILES_PER_ROW).forEachIndexed { index, rowTiles ->
                         if (index > 0) Spacer(Modifier.height(if (landscape) Dimens.Sm else Dimens.Md))
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Dimens.Md)) {
-                            rowTiles.forEach { CategoryTile(it, Modifier.weight(1f).fillMaxHeight(), compact = landscape) }
+                            rowTiles.forEach { BoxTile(it.icon, it.title, it.onClick, Modifier.weight(1f).fillMaxHeight(), it.size, compact = landscape) }
                             repeat((if (landscape) 3 else TILES_PER_ROW) - rowTiles.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
@@ -366,6 +367,9 @@ fun StorageContent(
                                 selected = entry.path in selected,
                                 onClick = { actions.onRowClick(entry) },
                                 onLongClick = { actions.onRowLongClick(entry) },
+                                // Same edges as the rows around it: tap area to the screen edges, divider inset.
+                                modifier = Modifier.bleedIntoGutter(),
+                                dividerInset = Dimens.ScreenGutter,
                             )
                         }
                         ActionRow(
@@ -390,42 +394,6 @@ fun StorageContent(
 private const val TILES_PER_ROW = 3
 
 private class CategoryTileData(val icon: ImageVector, val title: String, val size: String?, val onClick: () -> Unit)
-
-/** One category as a card: icon chip on top, then the name, then the size when it is known. Everything is centred. */
-@Composable
-private fun CategoryTile(tile: CategoryTileData, modifier: Modifier = Modifier, compact: Boolean = false) {
-    val shape = RoundedCornerShape(20.dp)
-    Column(
-        modifier
-            .clip(shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .clickable(role = Role.Button, onClick = tile.onClick)
-            .padding(horizontal = Dimens.Sm, vertical = if (compact) Dimens.Sm else Dimens.Lg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else Dimens.Xs),
-    ) {
-        IconChip(tile.icon, size = if (compact) 36.dp else 52.dp)
-        if (!compact) Spacer(Modifier.height(Dimens.Sm))
-        Text(
-            tile.title,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        tile.size?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-            )
-        }
-    }
-}
 
 /** Looks like a search field but is a button: tapping it opens the file manager with search ready to type. */
 @Composable

@@ -53,7 +53,11 @@ import com.app.spacesaver.data.model.StorageSummary
 import com.app.spacesaver.data.permissions.MediaAccess
 import com.app.spacesaver.navigation.Routes
 import com.app.spacesaver.ui.components.ActionRow
+import com.app.spacesaver.ui.components.BoxTile
 import com.app.spacesaver.ui.components.CategoryBar
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Widgets
 import com.app.spacesaver.ui.components.CategorySegment
 import com.app.spacesaver.ui.components.HeroNumber
 import com.app.spacesaver.ui.components.Kicker
@@ -127,11 +131,15 @@ fun HomeContent(data: HomeData, onNavigate: (String) -> Unit, modifier: Modifier
                     if (landscape) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.Xl)) {
                             StorageSection(data, onNavigate, landscape = true, Modifier.weight(1f))
-                            ToolsSection(data, onNavigate, columns = 2, Modifier.weight(1.4f))
+                            Column(Modifier.weight(1.4f)) {
+                                ToolsSection(data, onNavigate, columns = 2)
+                                WidgetsSection(onNavigate)
+                            }
                         }
                     } else {
                         StorageSection(data, onNavigate, landscape = false)
                         ToolsSection(data, onNavigate, columns = 1, Modifier.padding(top = Dimens.Sm))
+                        WidgetsSection(onNavigate)
                     }
                     NativeAdCard()
                     AdFreeCard()
@@ -298,9 +306,23 @@ private fun ToolsSection(
                         // Side by side in landscape: every row the same height, subtitles capped at two lines.
                         minHeight = if (columns > 1) 76.dp else 64.dp,
                         subtitleMaxLines = if (columns > 1) 2 else Int.MAX_VALUE,
+                        edgeToEdge = columns == 1,
                     )
                 }
             }
+        }
+    }
+}
+
+/** "Tools" under the list: boxes like the categories on the Storage screen. */
+@Composable
+private fun WidgetsSection(onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.padding(top = Dimens.Sm)) {
+        Kicker(stringResource(R.string.widgets_section_tools), Modifier.padding(bottom = Dimens.Md))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.Md)) {
+            BoxTile(Icons.Outlined.Notifications, stringResource(R.string.reminders_title), { onNavigate(Routes.REMINDERS) }, Modifier.weight(1f))
+            BoxTile(Icons.Outlined.Widgets, stringResource(R.string.widgets_title), { onNavigate(Routes.WIDGETS) }, Modifier.weight(1f))
+            Spacer(Modifier.weight(1f))
         }
     }
 }

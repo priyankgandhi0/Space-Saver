@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:id="@+id/bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_shape_card" android:importantForAccessibility="no" />
+<ImageView android:id="@+id/border" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_shape_border" android:importantForAccessibility="no" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:padding="6dp">
+<LinearLayout android:id="@+id/junk" android:layout_width="0dp" android:layout_height="match_parent" android:orientation="vertical" android:layout_weight="1" android:gravity="center">
+<FrameLayout android:layout_width="40dp" android:layout_height="40dp">
+<ImageView android:id="@+id/junk_chip" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_shape_chip" android:importantForAccessibility="no" />
+<ImageView android:id="@+id/junk_icon" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_junk_cleaner" android:padding="10dp" android:importantForAccessibility="no" />
+</FrameLayout>
+<ImageView android:id="@+id/junk_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:adjustViewBounds="true" android:scaleType="fitStart" />
+</LinearLayout>
+<LinearLayout android:id="@+id/large" android:layout_width="0dp" android:layout_height="match_parent" android:orientation="vertical" android:layout_weight="1" android:gravity="center">
+<FrameLayout android:layout_width="40dp" android:layout_height="40dp">
+<ImageView android:id="@+id/large_chip" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_shape_chip" android:importantForAccessibility="no" />
+<ImageView android:id="@+id/large_icon" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_large_files" android:padding="10dp" android:importantForAccessibility="no" />
+</FrameLayout>
+<ImageView android:id="@+id/large_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:adjustViewBounds="true" android:scaleType="fitStart" />
+</LinearLayout>
+<LinearLayout android:id="@+id/dup" android:layout_width="0dp" android:layout_height="match_parent" android:orientation="vertical" android:layout_weight="1" android:gravity="center">
+<FrameLayout android:layout_width="40dp" android:layout_height="40dp">
+<ImageView android:id="@+id/dup_chip" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_shape_chip" android:importantForAccessibility="no" />
+<ImageView android:id="@+id/dup_icon" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_duplicate_media" android:padding="10dp" android:importantForAccessibility="no" />
+</FrameLayout>
+<ImageView android:id="@+id/dup_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:adjustViewBounds="true" android:scaleType="fitStart" />
+</LinearLayout>
+<LinearLayout android:id="@+id/browse" android:layout_width="0dp" android:layout_height="match_parent" android:orientation="vertical" android:layout_weight="1" android:gravity="center">
+<FrameLayout android:layout_width="40dp" android:layout_height="40dp">
+<ImageView android:id="@+id/browse_chip" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_shape_chip" android:importantForAccessibility="no" />
+<ImageView android:id="@+id/browse_icon" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/ic_scan_a_folder" android:padding="10dp" android:importantForAccessibility="no" />
+</FrameLayout>
+<ImageView android:id="@+id/browse_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:adjustViewBounds="true" android:scaleType="fitStart" />
+</LinearLayout>
+</LinearLayout>
+</FrameLayout>

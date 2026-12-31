@@ -39,7 +39,7 @@ enum class WidgetKind(
     Cache(CacheWidgetProvider::class.java, R.string.widget_cache_name, "2 × 1", R.layout.widget_cache, 180, 68),
     Ram(RamWidgetProvider::class.java, R.string.widget_ram_name, "2 × 2", R.layout.widget_stat, 156, 156),
     Quick(QuickWidgetProvider::class.java, R.string.widget_quick_name, "4 × 1", R.layout.widget_quick, 300, 76),
-    Dashboard(DashboardWidgetProvider::class.java, R.string.widget_dashboard_name, "4 × 4", R.layout.widget_dashboard, 300, 310),
+    Dashboard(DashboardWidgetProvider::class.java, R.string.widget_dashboard_name, "4 × 2", R.layout.widget_dashboard, 300, 180),
     ;
 
     fun component(context: Context) = ComponentName(context, provider)

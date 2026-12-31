@@ -85,7 +85,7 @@ class WidgetRenderer(
 
     private fun size(bytes: Long) = formatSize(context, bytes)
 
-    /** [widthDp] is how wide the widget is on screen; the dashboard wraps its legend to it. */
+    /** [widthDp] is how wide the widget is on screen; the storage bar and the dashboard's legend are sized to it. */
     fun render(kind: WidgetKind, widthDp: Int = kind.widthDp): RemoteViews {
         val views = RemoteViews(context.packageName, kind.layout)
         // A widget looks like a piece of the app: its background, with the thin card outline.
@@ -257,7 +257,6 @@ class WidgetRenderer(
         val s = data.storage
         kicker(R.id.title, context.getString(R.string.home_storage_used))
         hero(R.id.value, size(s.usedBytes))
-        caption(R.id.caption, context.getString(R.string.home_card_total_free, size(s.totalBytes), size(s.freeBytes)))
         storageBar(widthDp)
 
         val measured = categories()
@@ -266,13 +265,12 @@ class WidgetRenderer(
             LegendEntry("${context.getString(otherLabel)} ${size(otherBytes())}", color = null)
         legend(entries, widthDp - CARD_PADDING_DP * 2)
 
-        fill(R.id.divider) { it.outline }
         val junk = data.junk
         type(
             R.id.junk_line,
             junk?.let { context.getString(R.string.widget_junk_found, size(it.bytes)) }
                 ?: context.getString(R.string.widget_junk_unknown),
-            14f,
+            13f,
             R.font.google_sans_flex_medium,
         )
         button(R.id.action_bg, R.id.action_label, R.string.widget_review_junk, filled = true)
@@ -301,7 +299,7 @@ class WidgetRenderer(
         val dot = 8f * dp
         val dotGap = 5f * dp
         val itemGap = 10f * dp
-        val line = 21f * scale * dp
+        val line = 16f * scale * dp
         val maxWidth = (maxWidthDp * dp).toInt().coerceAtLeast(1)
 
         var x = 0f

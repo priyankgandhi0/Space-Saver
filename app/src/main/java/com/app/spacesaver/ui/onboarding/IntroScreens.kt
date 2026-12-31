@@ -37,6 +37,7 @@ import com.app.spacesaver.ui.components.Kicker
 import com.app.spacesaver.ui.components.LogoMark
 import com.app.spacesaver.ui.components.PrimaryButton
 import com.app.spacesaver.ui.components.SecondaryButton
+import com.app.spacesaver.ui.components.SplashBackground
 import com.app.spacesaver.ui.theme.Dimens
 import com.app.spacesaver.ui.theme.SpaceSaverTheme
 import kotlinx.coroutines.launch
@@ -51,6 +52,7 @@ fun SplashScreen(modifier: Modifier = Modifier) {
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center,
     ) {
+        SplashBackground(Modifier.fillMaxSize())
         LogoMark(
             background = Color.Transparent,
             free = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.16f),
@@ -246,6 +248,12 @@ private fun OnboardingDarkPreview() {
 @Composable
 private fun SplashPreview() {
     SpaceSaverTheme { SplashScreen() }
+}
+
+@Preview(showBackground = true, heightDp = 700)
+@Composable
+private fun SplashDarkPreview() {
+    SpaceSaverTheme(darkTheme = true) { SplashScreen() }
 }
 
 @Preview(showBackground = true, heightDp = 700)

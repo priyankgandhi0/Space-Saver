@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -25,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -42,27 +44,24 @@ import kotlinx.coroutines.launch
 /** Brand screen shown while the first-run flag is read. No artificial delay. */
 @Composable
 fun SplashScreen(modifier: Modifier = Modifier) {
+    // The bar sits exactly where the system splash draws it, so nothing moves on hand-over.
     Box(
         modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Dimens.Lg)
-        ) {
-            LogoMark(
-                background = MaterialTheme.colorScheme.primary,
-                bars = MaterialTheme.colorScheme.onPrimary,
-                size = 104.dp,
-            )
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-        }
+        LogoMark(
+            background = Color.Transparent,
+            free = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.16f),
+            size = 192.dp,
+        )
+        Text(
+            stringResource(R.string.app_name),
+            modifier = Modifier.offset(y = 56.dp),
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
     }
 }
 
@@ -96,7 +95,7 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier) {
         ) {
             LogoMark(
                 background = MaterialTheme.colorScheme.primary,
-                bars = MaterialTheme.colorScheme.onPrimary,
+                free = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f),
                 size = 32.dp,
             )
             if (!last) TextButton(onClick = onFinished) { Text(stringResource(R.string.action_skip)) }

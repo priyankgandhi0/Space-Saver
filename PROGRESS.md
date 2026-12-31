@@ -409,3 +409,16 @@ Newest last inside each group. Names used at the time: `FileListScreen` was `Lar
 - File info redesign (2026-12-30, the user chose option B from mockups): the Info dialog is now a card with a large picture (cover art for audio, the type icon when there is none) fading into the file name, badges for size, type and (photos and videos) dimensions, Modified and Location rows, a copy-location button, and Share (files only) and Done buttons. Strings `fm_info_copied`, `fm_info_copy_location` (en/hi/gu, hi/gu mine, unreviewed). Dimensions come from `BitmapFactory` bounds or `MediaMetadataRetriever`. Compiled only; not seen on a device.
 - Not run: unit tests, lint, a real-device check of any 2026-12-30 layout. Compiled with `:app:compileDebugKotlin` (it often finishes in a few seconds). Several of these were seen by the user in screenshots, without recorded details.
 - Not done yet: landscape for Junk, Settings, History and Apps (and the "nothing removed" Result view); the browser rows still differ from the Large files rows (size and select circle on the right).
+
+### App logo and splash (2026-12-31)
+- Logo "K" (the user picked it from mockups): the Home storage bar with apps, videos, photos and free segments on ink. Replaces the default Android icon; the unused template `.webp` icons are deleted.
+- Added a themed (monochrome) icon, a system splash for Android 12+ (`values-v31`) and a matching window background for light and dark. `LogoMark` and `SplashScreen` draw the same bar.
+- Notification icon: the user added `ic_notification` PNGs (`drawable-*dpi`) and `StorageReminder.kt` uses it; debug build passes, not seen on a device. The `ic_stat_storage` vector was removed. Transparent PNGs of the logo (colour and white) are outside the project in `~/Desktop/SpaceSaver-logo-options/final/`.
+- The icon colours are repeated in `res/values/colors.xml` because XML cannot read `AppColors.kt`; keep them in step.
+- The system splash follows the phone's light/dark setting, not the in-app theme choice.
+- Checked: debug build passes, the app deploys to the Pixel 4 emulator, and the icon looks right in the app drawer. Not checked: system splash, in-app splash, onboarding logo, themed icon, notification icon, a real phone.
+
+### Loader (2026-12-31)
+- "Reshuffle" loader (the user picked it from animated options): `ui/components/StorageLoader.kt`, the logo's bar with segments growing and shrinking. `StateView` uses it for Loading and for Progress without a value. The sizes are decoration, not storage figures.
+- Not changed: the circular ring on the Scanning screen (waiting for the user's decision).
+- Checked: debug build passes and the Compose preview renders the first frame. Not checked: the animation on a device, dark theme.

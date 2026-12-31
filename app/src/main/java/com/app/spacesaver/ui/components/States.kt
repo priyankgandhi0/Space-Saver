@@ -51,12 +51,12 @@ fun StateView(state: ViewState, modifier: Modifier = Modifier) {
     ) {
         when (state) {
             ViewState.Loading -> {
-                CircularProgressIndicator()
+                StorageLoader()
                 Text(stringResource(R.string.state_loading), style = MaterialTheme.typography.bodyLarge)
             }
             is ViewState.Progress -> {
                 val value = state.progress
-                if (value != null) CircularProgressIndicator(progress = { value }) else CircularProgressIndicator()
+                if (value != null) CircularProgressIndicator(progress = { value }) else StorageLoader()
                 Message(state.title, state.detail)
             }
             is ViewState.Empty -> Message(state.title, state.message)
